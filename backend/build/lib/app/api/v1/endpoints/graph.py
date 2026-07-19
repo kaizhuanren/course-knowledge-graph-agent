@@ -1,0 +1,261 @@
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user, require_course_access
+from app.db.models import Chapter, KnowledgePoint, KnowledgeRelation, User
+from app.db.session import get_db
+from app.schemas.graph import (
+    ChapterCreate,
+    ChapterOut,
+    ChapterUpdate,
+    GraphOut,
+    GraphVersionOut,
+    KnowledgePointCreate,
+    KnowledgePointOut,
+    KnowledgePointUpdate,
+    QualityIssueOut,
+    RelationCreate,
+    RelationOut,
+    RelationUpdate,
+)
+from app.services import graph_service
+
+
+router = APIRouter()
+
+
+@router.get("/courses/{course_id}/chapters", response_model=list[ChapterOut])
+def chapters(course_id: int, version_id: Optional[int] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    require_course_access(course_id, db, current_user)
+    return graph_service.list_chapters(db, course_id, version_id)
+
+
+@router.post("/courses/{course_id}/chapters", response_model=ChapterOut)
+def create_chapter(course_id: int, payload: ChapterCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    course = require_course_access(course_id, db, current_user)
+    return graph_service.create_chapter(db, current_user, course, payload)
+
+
+@router.put("/chapters/{chapter_id}", response_model=ChapterOut)
+def update_chapter(chapter_id: int, payload: ChapterUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    chapter = db.get(Chapter, chapter_id)
+    if chapter is None:
+        raise HTTPException(status_code=404, detail="CHAPTER_NOT_FOUND")
+    require_course_access(chapter.course_id, db, current_user)
+    return graph_service.update_chapter(db, current_user, chapter, payload)
+
+
+@router.delete("/chapters/{chapter_id}")
+def delete_chapter(chapter_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    chapter = db.get(Chapter, chapter_id)
+    if chapter is None:
+        raise HTTPException(status_code=404, detail="CHAPTER_NOT_FOUND")
+    require_course_access(chapter.course_id, db, current_user)
+    db.delete(chapter)
+    db.commit()
+    return {"message": "ok"}
+
+
+@router.post("/chapters/{chapter_id}/approve", response_model=ChapterOut)
+def approve_chapter(chapter_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    chapter = db.get(Chapter, chapter_id)
+    if chapter is None:
+        raise HTTPException(status_code=404, detail="CHAPTER_NOT_FOUND")
+    require_course_access(chapter.course_id, db, current_user)
+    chapter.status = "approved"
+    db.commit()
+    db.refresh(chapter)
+    return chapter
+
+
+@router.post("/chapters/{chapter_id}/reject", response_model=ChapterOut)
+def reject_chapter(chapter_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    chapter = db.get(Chapter, chapter_id)
+    if chapter is None:
+        raise HTTPException(status_code=404, detail="CHAPTER_NOT_FOUND")
+    require_course_access(chapter.course_id, db, current_user)
+    chapter.status = "rejected"
+    db.commit()
+    db.refresh(chapter)
+    return chapter
+
+
+@router.get("/courses/{course_id}/knowledge-points", response_model=list[KnowledgePointOut])
+def knowledge_points(
+    course_id: int,
+    version_id: Optional[int] = None,
+    status: Optional[str] = None,
+    keyword: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_course_access(course_id, db, current_user)
+    return graph_service.list_kps(db, course_id, version_id, status, keyword)
+
+
+@router.post("/courses/{course_id}/knowledge-points", response_model=KnowledgePointOut)
+def create_kp(course_id: int, payload: KnowledgePointCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    course = require_course_access(course_id, db, current_user)
+    return graph_service.create_kp(db, current_user, course, payload)
+
+
+@router.get("/knowledge-points/{kp_id}", response_model=KnowledgePointOut)
+def get_kp(kp_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    kp = db.get(KnowledgePoint, kp_id)
+    if kp is None:
+        raise HTTPException(status_code=404, detail="KP_NOT_FOUND")
+    require_course_access(kp.course_id, db, current_user)
+    return kp
+
+
+@router.put("/knowledge-points/{kp_id}", response_model=KnowledgePointOut)
+def update_kp(kp_id: int, payload: KnowledgePointUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    kp = db.get(KnowledgePoint, kp_id)
+    if kp is None:
+        raise HTTPException(status_code=404, detail="KP_NOT_FOUND")
+    require_course_access(kp.course_id, db, current_user)
+    return graph_service.update_kp(db, current_user, kp, payload)
+
+
+@router.delete("/knowledge-points/{kp_id}")
+def delete_kp(kp_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    kp = db.get(KnowledgePoint, kp_id)
+    if kp is None:
+        raise HTTPException(status_code=404, detail="KP_NOT_FOUND")
+    require_course_access(kp.course_id, db, current_user)
+    graph_service.delete_kp(db, current_user, kp)
+    return {"message": "ok"}
+
+
+@router.post("/knowledge-points/{kp_id}/approve", response_model=KnowledgePointOut)
+def approve_kp(kp_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    kp = db.get(KnowledgePoint, kp_id)
+    if kp is None:
+        raise HTTPException(status_code=404, detail="KP_NOT_FOUND")
+    require_course_access(kp.course_id, db, current_user)
+    return graph_service.set_kp_status(db, current_user, kp, "approved")
+
+
+@router.post("/knowledge-points/{kp_id}/reject", response_model=KnowledgePointOut)
+def reject_kp(kp_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    kp = db.get(KnowledgePoint, kp_id)
+    if kp is None:
+        raise HTTPException(status_code=404, detail="KP_NOT_FOUND")
+    require_course_access(kp.course_id, db, current_user)
+    return graph_service.set_kp_status(db, current_user, kp, "rejected")
+
+
+@router.post("/knowledge-points/batch-approve")
+def batch_approve_kp(ids: list[int], db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return {"approved": graph_service.batch_approve_kps(db, current_user, ids)}
+
+
+@router.get("/courses/{course_id}/relations", response_model=list[RelationOut])
+def relations(course_id: int, version_id: Optional[int] = None, status: Optional[str] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    require_course_access(course_id, db, current_user)
+    return graph_service.list_relations(db, course_id, version_id, status)
+
+
+@router.post("/courses/{course_id}/relations", response_model=RelationOut)
+def create_relation(course_id: int, payload: RelationCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    course = require_course_access(course_id, db, current_user)
+    return graph_service.create_relation(db, current_user, course, payload)
+
+
+@router.get("/relations/{relation_id}", response_model=RelationOut)
+def get_relation(relation_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    rel = db.get(KnowledgeRelation, relation_id)
+    if rel is None:
+        raise HTTPException(status_code=404, detail="RELATION_NOT_FOUND")
+    require_course_access(rel.course_id, db, current_user)
+    return rel
+
+
+@router.put("/relations/{relation_id}", response_model=RelationOut)
+def update_relation(relation_id: int, payload: RelationUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    rel = db.get(KnowledgeRelation, relation_id)
+    if rel is None:
+        raise HTTPException(status_code=404, detail="RELATION_NOT_FOUND")
+    require_course_access(rel.course_id, db, current_user)
+    return graph_service.update_relation(db, current_user, rel, payload)
+
+
+@router.delete("/relations/{relation_id}")
+def delete_relation(relation_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    rel = db.get(KnowledgeRelation, relation_id)
+    if rel is None:
+        raise HTTPException(status_code=404, detail="RELATION_NOT_FOUND")
+    require_course_access(rel.course_id, db, current_user)
+    rel.is_deleted = True
+    db.commit()
+    return {"message": "ok"}
+
+
+@router.post("/relations/{relation_id}/approve", response_model=RelationOut)
+def approve_relation(relation_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    rel = db.get(KnowledgeRelation, relation_id)
+    if rel is None:
+        raise HTTPException(status_code=404, detail="RELATION_NOT_FOUND")
+    require_course_access(rel.course_id, db, current_user)
+    return graph_service.set_relation_status(db, current_user, rel, "approved")
+
+
+@router.post("/relations/{relation_id}/reject", response_model=RelationOut)
+def reject_relation(relation_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    rel = db.get(KnowledgeRelation, relation_id)
+    if rel is None:
+        raise HTTPException(status_code=404, detail="RELATION_NOT_FOUND")
+    require_course_access(rel.course_id, db, current_user)
+    return graph_service.set_relation_status(db, current_user, rel, "rejected")
+
+
+@router.post("/relations/{relation_id}/reverse", response_model=RelationOut)
+def reverse_relation(relation_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    rel = db.get(KnowledgeRelation, relation_id)
+    if rel is None:
+        raise HTTPException(status_code=404, detail="RELATION_NOT_FOUND")
+    require_course_access(rel.course_id, db, current_user)
+    return graph_service.reverse_relation(db, current_user, rel)
+
+
+@router.get("/courses/{course_id}/graph", response_model=GraphOut)
+def graph(course_id: int, version_id: Optional[int] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    require_course_access(course_id, db, current_user)
+    return graph_service.graph_data(db, course_id, version_id)
+
+
+@router.post("/courses/{course_id}/graph/validate")
+def validate(course_id: int, version_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    require_course_access(course_id, db, current_user)
+    report = graph_service.validate_graph(db, course_id, version_id) if hasattr(graph_service, "validate_graph") else None
+    return {"score": report.score if report else None}
+
+
+@router.get("/courses/{course_id}/graph/quality-report")
+def quality_report(course_id: int, version_id: Optional[int] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    require_course_access(course_id, db, current_user)
+    report, issues = graph_service.quality_report(db, course_id, version_id)
+    return {"report": report, "issues": issues}
+
+
+@router.post("/courses/{course_id}/graph/publish", response_model=GraphVersionOut)
+def publish(course_id: int, version_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    course = require_course_access(course_id, db, current_user)
+    return graph_service.publish_graph(db, current_user, course, version_id)
+
+
+@router.get("/courses/{course_id}/graph/versions", response_model=list[GraphVersionOut])
+def versions(course_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    require_course_access(course_id, db, current_user)
+    return graph_service.list_versions(db, course_id)
+
+
+@router.get("/courses/{course_id}/graph/versions/{version_id}", response_model=GraphVersionOut)
+def version(course_id: int, version_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    require_course_access(course_id, db, current_user)
+    item = graph_service.latest_version(db, course_id, version_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="GRAPH_VERSION_NOT_FOUND")
+    return item

@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课程知识图谱构建智能体 · 前端展示</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            /* Primitive */
+            --color-blue-50:  #ecf2fe;
+            --color-blue-100: #d6e3fd;
+            --color-blue-200: #adc6fb;
+            --color-blue-400: #5e8df7;
+            --color-blue-500: #2d6cdf;
+            --color-blue-600: #1f57c4;
+            --color-blue-700: #163e94;
+            --color-green-500: #16a34a;
+            --color-green-600: #0d8a3d;
+            --color-orange-500: #f97316;
+            --color-red-500: #ef4444;
+            --color-violet-500: #7c3aed;
+            --color-neutral-0:  #ffffff;
+            --color-neutral-50: #fafbfc;
+            --color-neutral-100:#f5f7fa;
+            --color-neutral-200:#eaeef3;
+            --color-neutral-300:#d9dee5;
+            --color-neutral-400:#aab2bd;
+            --color-neutral-500:#7a8595;
+            --color-neutral-600:#525a68;
+            --color-neutral-700:#363c47;
+            --color-neutral-800:#212733;
+            --color-neutral-900:#141926;
+            --color-neutral-950:#0c1020;
+
+            /* Semantic */
+            --color-bg-page:    #f5f7fa;
+            --color-bg-surface: #ffffff;
+            --color-bg-sider:   #1a2238;
+            --color-text-strong:#141926;
+            --color-text-regular:#525a68;
+            --color-text-secondary:#7a8595;
+            --color-primary: #2d6cdf;
+            --color-success: #16a34a;
+            --color-warning: #f97316;
+            --color-danger:  #ef4444;
+            --color-accent:  #7c3aed;
+
+            /* Radius / shadow */
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-lg: 8px;
+            --radius-xl: 12px;
+            --radius-pill: 999px;
+            --shadow-sm: 0 1px 2px rgba(15, 21, 37, 0.04), 0 1px 6px rgba(15, 21, 37, 0.04);
+            --shadow-md: 0 2px 8px rgba(15, 21, 37, 0.06), 0 1px 2px rgba(15, 21, 37, 0.04);
+            --shadow-lg: 0 8px 24px rgba(15, 21, 37, 0.08), 0 2px 6px rgba(15, 21, 37, 0.04);
+
+            /* Gradient */
+            --primitive-gradient-primary: linear-gradient(135deg, #2d6cdf 0%, #5e8df7 100%);
+            --primitive-gradient-hero: linear-gradient(135deg, #1a2238 0%, #2d6cdf 60%, #5e8df7 100%);
+            --primitive-gradient-sider: linear-gradient(180deg, #1a2238 0%, #0f1525 100%);
+
+            /* Typography */
+            --typography-font-heading: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+            --typography-font-body: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+            --typography-font-mono: 'SF Mono', Menlo, Consolas, monospace;
+
+            /* Layout */
+            --layout-sider-width: 220px;
+            --layout-content-max: 1440px;
+
+            /* Background */
+            --color-background: #f5f7fa;
+            --color-background-dark: #0c1020;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; }
+        body {
+            background: var(--color-background);
+            color: var(--color-text-strong);
+            font-family: var(--typography-font-body);
+            overflow: hidden;
+        }
+
+        /* ===== Slide deck container ===== */
+        .slide-deck {
+            position: relative;
+            width: 100vw; height: 100vh;
+            overflow: hidden;
+        }
+        @media (min-width: 769px) {
+            .slide-deck {
+                max-width: calc(100vh * 16 / 9);
+                max-height: calc(100vw * 9 / 16);
+                margin: auto;
+                position: absolute;
+                inset: 0;
+                box-shadow: 0 30px 60px rgba(15, 21, 37, 0.12);
+            }
+        }
+
+        .slide {
+            position: absolute;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px 80px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease;
+            background: var(--color-background);
+            overflow: hidden;
+        }
+        .slide.active { opacity: 1; visibility: visible; }
+
+        .slide-content {
+            width: 100%; max-width: 100%; max-height: 100%;
+            overflow: hidden;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            gap: 16px;
+        }
+
+        /* ===== Typography ===== */
+        h1, h2, h3, h4 {
+            font-family: var(--typography-font-heading);
+            color: var(--color-text-strong);
+        }
+        .slide-title {
+            font-size: clamp(36px, 5vw, 72px);
+            font-weight: 700;
+            background: var(--primitive-gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            text-align: center;
+        }
+        .slide-subtitle {
+            font-size: clamp(16px, 1.6vw, 22px);
+            color: var(--color-text-regular);
+            text-align: center;
+            max-width: 80%;
+            line-height: 1.6;
+        }
+        .slide-eyebrow {
+            font-size: clamp(11px, 0.9vw, 13px);
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        /* ===== Progress bar / nav ===== */
+        .progress-bar {
+            position: fixed; top: 0; left: 0;
+            height: 3px;
+            background: var(--color-primary);
+            transition: width 0.3s;
+            z-index: 1000;
+        }
+        .nav-controls {
+            position: fixed;
+            bottom: 30px; left: 50%;
+            transform: translateX(-50%);
+            display: flex; align-items: center; gap: 16px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 16px;
+            border-radius: var(--radius-pill);
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow-md);
+        }
+        .nav-btn {
+            background: var(--color-blue-50);
+            border: 0;
+            color: var(--color-primary);
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background 0.18s, transform 0.12s;
+        }
+        .nav-btn:hover { background: var(--color-blue-100); }
+        .nav-btn:active { transform: scale(0.95); }
+        .slide-counter {
+            color: var(--color-text-regular);
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            min-width: 56px;
+            text-align: center;
+        }
+
+        /* ===== Hero slide ===== */
+        .hero {
+            background: var(--primitive-gradient-hero);
+            color: #fff;
+            text-align: center;
+            padding: 0 60px;
+        }
+        .hero .slide-title {
+            background: linear-gradient(135deg, #ffffff 0%, #adc6fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero .slide-subtitle { color: rgba(255, 255, 255, 0.78); }
+        .hero-mark {
+            width: 80px; height: 80px;
+            border-radius: var(--radius-lg);
+            background: linear-gradient(135deg, var(--color-blue-500), var(--color-blue-700));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; font-weight: 700; letter-spacing: 0.5px;
+            box-shadow: 0 12px 32px rgba(45, 108, 223, 0.45);
+            margin-bottom: 12px;
+        }
+        .hero-meta {
+            display: flex; gap: 32px;
+            margin-top: 16px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 13px;
+        }
+        .hero-meta strong { color: #fff; font-weight: 600; }
+
+        /* ===== Two column split (screenshot + caption) ===== */
+        .slide-split {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 48px;
+            align-items: center;
+            width: 100%;
+            max-width: 1280px;
+        }
+        .slide-split--flip { grid-template-columns: 1fr 1.4fr; }
+        .slide-split--full { grid-template-columns: 1fr; }
+        .screenshot {
+            background: #fff;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--color-neutral-200);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            position: relative;
+        }
+        .screenshot img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .screenshot__chrome {
+            display: flex; align-items: center; gap: 6px;
+            padding: 8px 12px;
+            background: var(--color-neutral-50);
+            border-bottom: 1px solid var(--color-neutral-200);
+        }
+        .screenshot__dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: var(--color-neutral-300);
+        }
+        .screenshot__dot--red { background: #ff5f57; }
+        .screenshot__dot--yellow { background: #ffbd2e; }
+        .screenshot__dot--green { background: #28c840; }
+        .screenshot__url {
+            margin-left: 8px;
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            font-family: var(--typography-font-mono);
+        }
+        .slide-text {
+            text-align: left;
+            max-width: 480px;
+        }
+        .slide-text h2 {
+            font-size: clamp(24px, 2.4vw, 36px);
+            font-weight: 600;
+            color: var(--color-text-strong);
+            margin-bottom: 14px;
+            letter-spacing: -0.01em;
+        }
+        .slide-text p {
+            font-size: clamp(14px, 1.1vw, 16px);
+            color: var(--color-text-regular);
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+        .slide-text ul {
+            list-style: none;
+            margin-top: 16px;
+        }
+        .slide-text li {
+            display: flex; align-items: flex-start; gap: 8px;
+            font-size: 14px;
+            color: var(--color-text-regular);
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+        .slide-text li::before {
+            content: "→";
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        /* ===== Section title slide (full-bleed break) ===== */
+        .section-title {
+            background: var(--color-bg-surface);
+            text-align: center;
+        }
+        .section-title h1 {
+            font-size: clamp(36px, 4.5vw, 64px);
+            font-weight: 700;
+            color: var(--color-text-strong);
+            letter-spacing: -0.02em;
+            margin-bottom: 12px;
+        }
+        .section-title .slide-subtitle { max-width: 60%; }
+
+        /* ===== Feature grid ===== */
+        .slide-features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            width: 100%;
+            max-width: 1280px;
+        }
+        .feature-card {
+            background: var(--color-bg-surface);
+            border: 1px solid var(--color-neutral-200);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            text-align: left;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .feature-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        .feature-icon {
+            width: 40px; height: 40px;
+            border-radius: var(--radius-md);
+            background: var(--color-blue-50);
+            color: var(--color-primary);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; margin-bottom: 14px;
+        }
+        .feature-card h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--color-text-strong);
+            margin-bottom: 6px;
+        }
+        .feature-card p {
+            font-size: 13px;
+            color: var(--color-text-regular);
+            line-height: 1.6;
+        }
+
+        /* ===== Metrics row ===== */
+        .slide-metrics {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 1280px;
+        }
+        .metric-card {
+            background: var(--color-bg-surface);
+            border: 1px solid var(--color-neutral-200);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            text-align: left;
+        }
+        .metric-card__value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--color-primary);
+            line-height: 1;
+            margin-bottom: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+        .metric-card__label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+        }
+        .metric-card--accent { background: var(--color-blue-50); border-color: rgba(45, 108, 223, 0.2); }
+        .metric-card--success { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.2); }
+        .metric-card--success .metric-card__value { color: var(--color-success); }
+        .metric-card--warning { background: #fff7ed; border-color: rgba(249, 115, 22, 0.2); }
+        .metric-card--warning .metric-card__value { color: var(--color-warning); }
+
+        /* ===== Tech stack chips ===== */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 1100px;
+        }
+        .tech-card {
+            background: var(--color-bg-surface);
+            border: 1px solid var(--color-neutral-200);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            text-align: center;
+        }
+        .tech-card__icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+            color: var(--color-primary);
+        }
+        .tech-card__name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--color-text-strong);
+            margin-bottom: 4px;
+        }
+        .tech-card__desc {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+
+        /* ===== Architecture diagram ===== */
+        .arch-flow {
+            display: grid;
+            grid-template-columns: 1fr 32px 1fr 32px 1fr 32px 1fr;
+            gap: 8px;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+        }
+        .arch-node {
+            background: var(--color-bg-surface);
+            border: 1px solid var(--color-neutral-200);
+            border-radius: var(--radius-lg);
+            padding: 16px 12px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+        .arch-node__icon {
+            font-size: 20px;
+            color: var(--color-primary);
+            margin-bottom: 6px;
+        }
+        .arch-node__name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text-strong);
+            margin-bottom: 2px;
+        }
+        .arch-node__desc {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+        }
+        .arch-arrow {
+            font-size: 18px;
+            color: var(--color-primary);
+            text-align: center;
+        }
+
+        /* ===== Big number / CTA ===== */
+        .big-number {
+            font-size: clamp(80px, 10vw, 160px);
+            font-weight: 800;
+            background: var(--primitive-gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            font-variant-numeric: tabular-nums;
+        }
+        .cta-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--color-primary);
+            color: #fff;
+            padding: 14px 28px;
+            border-radius: var(--radius-pill);
+            font-size: 15px;
+            font-weight: 600;
+            margin-top: 16px;
+            box-shadow: 0 12px 32px rgba(45, 108, 223, 0.4);
+        }
+
+        /* ===== Color tokens swatches ===== */
+        .token-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 1100px;
+        }
+        .token-swatch {
+            text-align: left;
+        }
+        .token-swatch__chip {
+            height: 64px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--color-neutral-200);
+            margin-bottom: 6px;
+        }
+        .token-swatch__name {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--color-text-strong);
+        }
+        .token-swatch__hex {
+            font-size: 10px;
+            color: var(--color-text-secondary);
+            font-family: var(--typography-font-mono);
+        }
+
+        /* ===== Component pill list ===== */
+        .pill-row {
+            display: flex; flex-wrap: wrap; gap: 8px;
+            justify-content: center;
+            max-width: 900px;
+        }
+        .pill {
+            background: var(--color-bg-surface);
+            border: 1px solid var(--color-neutral-200);
+            border-radius: var(--radius-pill);
+            padding: 6px 14px;
+            font-size: 12px;
+            color: var(--color-text-regular);
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 1280px) {
+            .slide { padding: 48px 56px; }
+        }
+        @media (max-width: 768px) {
+            .slide { padding: 32px 24px; }
+            .slide-split { grid-template-columns: 1fr; gap: 24px; }
+            .slide-split--flip { grid-template-columns: 1fr; }
+            .slide-features { grid-template-columns: repeat(2, 1fr); }
+            .tech-grid { grid-template-columns: repeat(2, 1fr); }
+            .slide-metrics { grid-template-columns: repeat(2, 1fr); }
+            .arch-flow { grid-template-columns: 1fr; }
+            .arch-arrow { transform: rotate(90deg); }
+        }
+
+        /* ===== Animations ===== */
+        .slide.active .slide-title { animation: fadeUp 0.6s 0.1s ease-out both; }
+        .slide.active .slide-subtitle { animation: fadeUp 0.6s 0.2s ease-out both; }
+        .slide.active .slide-content > * { animation: fadeUp 0.5s ease-out both; }
+        .slide.active .slide-content > *:nth-child(2) { animation-delay: 0.1s; }
+        .slide.active .slide-content > *:nth-child(3) { animation-delay: 0.2s; }
+        .slide.active .slide-content > *:nth-child(4) { animation-delay: 0.3s; }
+        .slide.active .slide-content > *:nth-child(5) { animation-delay: 0.4s; }
+        .slide.active .slide-content > *:nth-child(6) { animation-delay: 0.5s; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="slide-deck">
+
+        <!-- 1. HERO -->
+        <div class="slide hero active">
+            <div class="slide-content">
+                <div class="hero-mark">KG</div>
+                <div class="slide-eyebrow" style="color: #adc6fb;">FRONTEND SHOWCASE · 2025</div>
+                <h1 class="slide-title">课程知识图谱构建智能体</h1>
+                <p class="slide-subtitle">教师可控 · 证据可追溯 · 图谱可治理</p>
+                <p class="slide-subtitle" style="font-size: 14px; opacity: 0.7;">Vue 3 · TypeScript · Element Plus · Pinia · ECharts · 完整 P0 页面</p>
+                <div class="hero-meta">
+                    <span><strong>17</strong> 个核心页面</span>
+                    <span><strong>3</strong> 层设计 tokens</span>
+                    <span><strong>10</strong> 个课程二级 Tab</span>
+                    <span><strong>桌面 + 移动</strong> 双端适配</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 目录 / Agenda -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1100px;">
+                <div class="slide-eyebrow">AGENDA</div>
+                <h2 class="slide-title" style="font-size: clamp(28px, 3.4vw, 48px);">本次展示的五个部分</h2>
+                <div class="slide-features" style="margin-top: 32px;">
+                    <div class="feature-card">
+                        <div class="feature-icon">①</div>
+                        <h3>设计哲学与系统</h3>
+                        <p>三层 tokens · 视觉命题 · 状态色规范</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">②</div>
+                        <h3>关键页面展示</h3>
+                        <p>登录 · 工作台 · 课程 · 文档 · 构建</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">③</div>
+                        <h3>审核工作流</h3>
+                        <p>知识点 · 关系 · 质量报告 · 图谱</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">④</div>
+                        <h3>系统管理</h3>
+                        <p>模型配置 · Agent · 日志 · 用户</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⑤</div>
+                        <h3>技术架构与亮点</h3>
+                        <p>SSE 实时任务 · 响应式 · 设计 tokens</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 视觉命题 / Design Philosophy -->
+        <div class="slide section-title">
+            <div class="slide-content" style="max-width: 1100px;">
+                <div class="slide-eyebrow">DESIGN PHILOSOPHY</div>
+                <h1>安静、可信、结构清晰</h1>
+                <p class="slide-subtitle">教师可持续使用的课程知识资产工作台 —— 用克制的界面承载复杂的信息审核流程</p>
+                <div class="slide-metrics" style="margin-top: 36px;">
+                    <div class="metric-card metric-card--accent">
+                        <div class="metric-card__value">教师</div>
+                        <div class="metric-card__label">CONTROL</div>
+                    </div>
+                    <div class="metric-card metric-card--success">
+                        <div class="metric-card__value">证据</div>
+                        <div class="metric-card__label">TRACE</div>
+                    </div>
+                    <div class="metric-card metric-card--warning">
+                        <div class="metric-card__value">图谱</div>
+                        <div class="metric-card__label">GOVERNANCE</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card__value">高密度</div>
+                        <div class="metric-card__label">DENSITY</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card__value">少装饰</div>
+                        <div class="metric-card__label">CLARITY</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 设计 tokens / Color System -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1200px;">
+                <div class="slide-eyebrow">DESIGN TOKENS</div>
+                <h2 class="slide-title" style="font-size: clamp(28px, 3.4vw, 48px);">三层设计 token 体系</h2>
+                <p class="slide-subtitle">Primitive → Semantic → Component · 11 阶中性色 · 5 状态色 · 8 步间距 · 6 阶阴影</p>
+                <div class="token-grid" style="margin-top: 24px;">
+                    <div class="token-swatch">
+                        <div class="token-swatch__chip" style="background: #ecf2fe;"></div>
+                        <div class="token-swatch__name">blue-50</div>
+                        <div class="token-swatch__hex">#ecf2fe</div>
+                    </div>
+                    <div class="token-swatch">
+                        <div class="token-swatch__chip" style="background: #d6e3fd;"></div>
+                        <div class="token-swatch__name">blue-100</div>
+                        <div class="token-swatch__hex">#d6e3fd</div>
+                    </div>
+                    <div class="token-swatch">
+                        <div class="token-swatch__chip" style="background: #5e8df7;"></div>
+                        <div class="token-swatch__name">blue-400</div>
+                        <div class="token-swatch__hex">#5e8df7</div>
+                    </div>
+                    <div class="token-swatch">
+                        <div class="token-swatch__chip" style="background: #2d6cdf;"></div>
+                        <div class="token-swatch__name">blue-500</div>
+                        <div class="token-swatch__hex">#2d6cdf</div>
+                    </div>
+                    <div class="token-swatch">
+                        <div class="token-swatch__chip" style="background: #16a34a;"></div>
+                        <div class="token-swatch__name">success</div>
+                        <div class="token-swatch__hex">#16a34a</div>
+                    </div>
+                    <div class="token-swatch">
+                        <div class="token-swatch__chip" style="background: #f97316;"></div>
+                        <div class="token-swatch__name">warning</div>
+                        <div class="token-swatch__hex">#f97316</div>
+                    </div>
+                    <div class="token-swatch">
+                        <div class="token-swatch__chip" style="background: #ef4444;"></div>
+                        <div class="token-swatch__name">danger</div>
+                        <div class="token-swatch__hex">#ef4444</div>
+                    </div>
+                    <div class="token-swatch">
+                        <div class="token-swatch__chip" style="background: #1a2238;"></div>
+                        <div class="token-swatch__name">sider-bg</div>
+                        <div class="token-swatch__hex">#1a2238</div>
+                    </div>
+                </div>
+                <p class="help-text muted" style="font-size: 12px; margin-top: 18px;">
+                    在 src/styles/tokens.scss 中定义 · element-overrides.scss 注入到 Element Plus 主题
+                </p>
+            </div>
+        </div>
+
+        <!-- 5. 登录页 / Login -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split">
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/login</span>
+                        </div>
+                        <img src="shots/01-login.png" alt="登录页" />
+                    </div>
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">LOGIN</div>
+                        <h2>登录页 · 教师 / 管理员入口</h2>
+                        <p>左侧品牌叙事 + 三特性卡片 + 关键数据锚点，右侧聚焦表单。深色渐变背景与暖色功能区形成"安静可信"的产品调性。</p>
+                        <ul>
+                            <li>渐变品牌 logo + 在线状态点</li>
+                            <li>特性卡片：结构化识别 / 证据可追溯 / 可视化治理</li>
+                            <li>关键数据 1,260+ / 186 / 82 强化"系统在工作"的心理暗示</li>
+                            <li>表单使用 size="large" 提升可点击区域</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. 工作台 / Dashboard -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split">
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/dashboard</span>
+                        </div>
+                        <img src="shots/02-dashboard.png" alt="工作台" />
+                    </div>
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">DASHBOARD</div>
+                        <h2>工作台 · 课程建设总览</h2>
+                        <p>进入后立即知道：当前课程数、文档数、待审核项、最近任务、整体质量评分。KPI 用语义色区分紧急度。</p>
+                        <ul>
+                            <li>个性化问候 + 日期 + 周几</li>
+                            <li>5 张 KPI 卡：我的课程 / 文档 / 知识点 / 待审核 / 失败任务</li>
+                            <li>质量与状态：综合评分 82 + 4 类问题计数</li>
+                            <li>待处理课程：状态 Tag + 三项指标 + 快捷操作</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. 课程列表 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split">
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/courses</span>
+                        </div>
+                        <img src="shots/03-courses.png" alt="课程列表" />
+                    </div>
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">COURSES</div>
+                        <h2>课程列表 · 后台高密度表格</h2>
+                        <p>高密度工作台风格：表格行高收紧、列分隔清晰、关键操作内联。批量新建与可见性筛选都靠近搜索区。</p>
+                        <ul>
+                            <li>课程名称 / 代码 / 学科 / 可见性 / 当前版本 / 状态 / 更新时间 / 操作</li>
+                            <li>状态使用 StatusTag 统一色彩（待审核 / 已发布 / 已驳回等）</li>
+                            <li>行内"进入"与"删除"避免跳出页面</li>
+                            <li>搜索 + 可见性下拉 + 状态计数即时反馈</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. 课程概览 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split">
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/courses/1</span>
+                        </div>
+                        <img src="shots/04-course-overview.png" alt="课程概览" />
+                    </div>
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">COURSE OVERVIEW</div>
+                        <h2>课程概览 · 二级导航入口</h2>
+                        <p>进入课程后立即给出当前图谱建设状态。CourseHeader 把版本号、待审核、更新时间全部集中显示。</p>
+                        <ul>
+                            <li>课程名 + 代码 + 当前版本 V003 蓝色 pill</li>
+                            <li>5 个二级 Tab：概览 / 文档 / 构建 / 章节 / 知识点 / 关系 / 图谱 / 质量 / 导出 / 设置</li>
+                            <li>5 步进度：文档解析 → 抽取 → 关系 → 审核 → 发布</li>
+                            <li>5 张待办卡 + 5 个快捷操作</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9. 文档管理 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split slide-split--flip">
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">DOCUMENTS</div>
+                        <h2>文档管理 · 拖拽上传 + 解析预览</h2>
+                        <p>支持 PDF / PPTX / DOCX / TXT / MD 多种格式。文件类型、解析状态、Chunk 数、上传时间一屏展示，点击预览可在抽屉查看每个 chunk 的原文证据。</p>
+                        <ul>
+                            <li>拖拽上传区：hover 高亮 + 格式提示</li>
+                            <li>解析状态 Tag：已索引 / 解析中 / 失败</li>
+                            <li>文件大小格式化（B / KB / MB / GB）</li>
+                            <li>icon-only 操作：预览 / 重新解析 / 删除</li>
+                        </ul>
+                    </div>
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/courses/1/documents</span>
+                        </div>
+                        <img src="shots/05-documents.png" alt="文档管理" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. 图谱构建 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split">
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/courses/1/build</span>
+                        </div>
+                        <img src="shots/06-build.png" alt="图谱构建" />
+                    </div>
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">BUILD TASK</div>
+                        <h2>图谱构建 · 4 步流程 + SSE 实时</h2>
+                        <p>选资料 → 选模型 → 选策略 → 启动构建。任务进度通过原生 EventSource 实时推送，支持断线重连与历史事件回放。</p>
+                        <ul>
+                            <li>Chat Model + Embedding 双模型选择</li>
+                            <li>Schema 模式：严格 / 宽松 / 混合</li>
+                            <li>5 项构建选项：章节识别 / 抽取 / 关系 / 去重 / 质量</li>
+                            <li>空状态：播放图标 + 启动提示</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 11. 知识点审核 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split slide-split--flip">
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">KNOWLEDGE POINTS</div>
+                        <h2>知识点审核 · 表格 + 证据抽屉</h2>
+                        <p>教师核心工作流：审核每个 AI 抽取的知识点。表格列宽精心设计，icon-only 操作按钮避免折行；点击"证据"在右侧抽屉展示原文 quote。</p>
+                        <ul>
+                            <li>置信度彩色条 + 难度星级 + 重要性 tag</li>
+                            <li>章节映射显示真实章节名（非"章节 #1"）</li>
+                            <li>证据计数：n 条 / 无证据</li>
+                            <li>批量通过高置信度（含条件提示）</li>
+                        </ul>
+                    </div>
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/courses/1/knowledge-points</span>
+                        </div>
+                        <img src="shots/08-knowledge-points.png" alt="知识点审核" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 12. 关系审核 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split">
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/courses/1/relations</span>
+                        </div>
+                        <img src="shots/09-relations.png" alt="关系审核" />
+                    </div>
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">RELATIONS</div>
+                        <h2>关系审核 · 方向反转 + 关系类型</h2>
+                        <p>关系方向是教师最常修正的部分。表格用 pill 标识关系类型，方向解释直接展示，证据计数与状态色保持一致。点击"反转"可一键调换 source / target。</p>
+                        <ul>
+                            <li>5 种关系类型 pill：前置 / 相关 / 从属 / 示例 / 派生</li>
+                            <li>方向解释行内显示，方便快速判断</li>
+                            <li>5 个 icon-only 操作：证据 / 反转 / 编辑 / 通过 / 驳回</li>
+                            <li>白色 pill 标签清晰显示节点名称</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 13. 图谱可视化 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split slide-split--flip">
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">GRAPH VISUALIZATION</div>
+                        <h2>图谱可视化 · ECharts 力导向</h2>
+                        <p>节点状态用颜色编码（待审核橙 / 已通过绿 / 已驳回灰），白底带边框的标签 pill 让节点名称在任意背景下都可读。支持力导向 / 环形布局切换与关系类型筛选。</p>
+                        <ul>
+                            <li>力学参数：repulsion 220 / edgeLength 60-120</li>
+                            <li>5 种关系类型：前置 / 相关 / 从属 / 示例 / 派生</li>
+                            <li>点击节点可查看详情（右侧抽屉）</li>
+                            <li>右上角支持导出为 PNG（2x 高清）</li>
+                        </ul>
+                    </div>
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/courses/1/graph</span>
+                        </div>
+                        <img src="shots/10-graph.png" alt="图谱可视化" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 14. 质量报告 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split">
+                    <div class="screenshot">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">localhost:5173/courses/1/quality</span>
+                        </div>
+                        <img src="shots/11-quality.png" alt="质量报告" />
+                    </div>
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">QUALITY REPORT</div>
+                        <h2>质量报告 · 评分 + 跳转修复</h2>
+                        <p>从总分到具体问题一行直达。Hero 大字评分 + 5 维风险计数 + 5 类问题统计 + 问题列表 + 跳转修复按钮。每一处"前往修复"都直接落到对应审核 Tab。</p>
+                        <ul>
+                            <li>评分 82 / 问题总数 / 高风险 / 中等 / 轻微</li>
+                            <li>5 类问题：环路 / 重复 / 无证据 / 低置信度 / 孤立</li>
+                            <li>问题列表：严重度 Tag + 对象定位 + 跳转操作</li>
+                            <li>环路、重复等问题高亮严重度</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 15. 章节 / 导出 / 设置 三连 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1320px;">
+                <div class="slide-eyebrow">PAGES GALLERY</div>
+                <h2 class="slide-title" style="font-size: clamp(24px, 2.8vw, 40px);">章节 · 导出 · 设置</h2>
+                <div class="slide-features" style="grid-template-columns: repeat(3, 1fr);">
+                    <div>
+                        <div class="screenshot" style="margin-bottom: 10px;">
+                            <div class="screenshot__chrome">
+                                <span class="screenshot__dot screenshot__dot--red"></span>
+                                <span class="screenshot__dot screenshot__dot--yellow"></span>
+                                <span class="screenshot__dot screenshot__dot--green"></span>
+                            </div>
+                            <img src="shots/07-chapters.png" alt="章节" />
+                        </div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--color-text-strong); margin-bottom: 4px;">章节编辑</h3>
+                        <p style="font-size: 12px; color: var(--color-text-regular);">树形结构 + 状态 Tag + 通过 / 驳回 / 删除</p>
+                    </div>
+                    <div>
+                        <div class="screenshot" style="margin-bottom: 10px;">
+                            <div class="screenshot__chrome">
+                                <span class="screenshot__dot screenshot__dot--red"></span>
+                                <span class="screenshot__dot screenshot__dot--yellow"></span>
+                                <span class="screenshot__dot screenshot__dot--green"></span>
+                            </div>
+                            <img src="shots/12-exports.png" alt="导出" />
+                        </div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--color-text-strong); margin-bottom: 4px;">导出</h3>
+                        <p style="font-size: 12px; color: var(--color-text-regular);">JSON / CSV / Cypher · 含证据 · 历史</p>
+                    </div>
+                    <div>
+                        <div class="screenshot" style="margin-bottom: 10px;">
+                            <div class="screenshot__chrome">
+                                <span class="screenshot__dot screenshot__dot--red"></span>
+                                <span class="screenshot__dot screenshot__dot--yellow"></span>
+                                <span class="screenshot__dot screenshot__dot--green"></span>
+                            </div>
+                            <img src="shots/13-settings.png" alt="设置" />
+                        </div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--color-text-strong); margin-bottom: 4px;">设置</h3>
+                        <p style="font-size: 12px; color: var(--color-text-regular);">课程信息编辑 + 危险操作（删除）</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 16. 系统管理三连 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1320px;">
+                <div class="slide-eyebrow">ADMIN</div>
+                <h2 class="slide-title" style="font-size: clamp(24px, 2.8vw, 40px);">模型 · Agent · 日志 · 用户</h2>
+                <div class="slide-features" style="grid-template-columns: repeat(2, 1fr);">
+                    <div>
+                        <div class="screenshot" style="margin-bottom: 10px;">
+                            <div class="screenshot__chrome">
+                                <span class="screenshot__dot screenshot__dot--red"></span>
+                                <span class="screenshot__dot screenshot__dot--yellow"></span>
+                                <span class="screenshot__dot screenshot__dot--green"></span>
+                            </div>
+                            <img src="shots/14-llm-configs.png" alt="模型配置" />
+                        </div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--color-text-strong); margin-bottom: 4px;">LLM 模型配置</h3>
+                        <p style="font-size: 12px; color: var(--color-text-regular);">Chat + Embedding 双能力 · 默认配置星标 · 连通性测试</p>
+                    </div>
+                    <div>
+                        <div class="screenshot" style="margin-bottom: 10px;">
+                            <div class="screenshot__chrome">
+                                <span class="screenshot__dot screenshot__dot--red"></span>
+                                <span class="screenshot__dot screenshot__dot--yellow"></span>
+                                <span class="screenshot__dot screenshot__dot--green"></span>
+                            </div>
+                            <img src="shots/15-agent-configs.png" alt="Agent 配置" />
+                        </div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--color-text-strong); margin-bottom: 4px;">Agent Prompt 模板</h3>
+                        <p style="font-size: 12px; color: var(--color-text-regular);">5 阶段分色卡片 + 构建阈值滑块 + 启用阶段</p>
+                    </div>
+                    <div>
+                        <div class="screenshot" style="margin-bottom: 10px;">
+                            <div class="screenshot__chrome">
+                                <span class="screenshot__dot screenshot__dot--red"></span>
+                                <span class="screenshot__dot screenshot__dot--yellow"></span>
+                                <span class="screenshot__dot screenshot__dot--green"></span>
+                            </div>
+                            <img src="shots/16-logs.png" alt="日志" />
+                        </div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--color-text-strong); margin-bottom: 4px;">日志</h3>
+                        <p style="font-size: 12px; color: var(--color-text-regular);">调用日志 + 审计日志双 Tab + 失败高亮</p>
+                    </div>
+                    <div>
+                        <div class="screenshot" style="margin-bottom: 10px;">
+                            <div class="screenshot__chrome">
+                                <span class="screenshot__dot screenshot__dot--red"></span>
+                                <span class="screenshot__dot screenshot__dot--yellow"></span>
+                                <span class="screenshot__dot screenshot__dot--green"></span>
+                            </div>
+                            <img src="shots/17-users.png" alt="用户" />
+                        </div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--color-text-strong); margin-bottom: 4px;">用户管理</h3>
+                        <p style="font-size: 12px; color: var(--color-text-regular);">头像 + 角色 Tag + 状态开关 + 重置密码</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 17. 移动端 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-split">
+                    <div class="screenshot" style="max-width: 320px; align-self: center;">
+                        <div class="screenshot__chrome">
+                            <span class="screenshot__dot screenshot__dot--red"></span>
+                            <span class="screenshot__dot screenshot__dot--yellow"></span>
+                            <span class="screenshot__dot screenshot__dot--green"></span>
+                            <span class="screenshot__url">iPad · 768</span>
+                        </div>
+                        <img src="shots/18-mobile-dashboard.png" alt="移动端" />
+                    </div>
+                    <div class="slide-text">
+                        <div class="slide-eyebrow">RESPONSIVE</div>
+                        <h2>移动端响应式适配</h2>
+                        <p>针对 768px 平板与更小屏幕做了完整适配：侧栏自动折叠为 icon-only，KPI 改为 2 列布局，表格可横向滚动，所有页面保持可读可操作。</p>
+                        <ul>
+                            <li>≤ 1280px：页面 padding 收紧</li>
+                            <li>≤ 960px：侧栏 64px icon-only + KPI 2 列</li>
+                            <li>≤ 640px：KPI 单列，统计网格 2 列</li>
+                            <li>表格：横向滚动保留所有列</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 18. 技术栈 -->
+        <div class="slide section-title">
+            <div class="slide-content" style="max-width: 1200px;">
+                <div class="slide-eyebrow">TECH STACK</div>
+                <h1>技术栈与亮点</h1>
+                <p class="slide-subtitle">统一技术栈 · 与后端 Pydantic schema 一一对应</p>
+                <div class="tech-grid" style="margin-top: 32px;">
+                    <div class="tech-card">
+                        <div class="tech-card__icon">⚡</div>
+                        <div class="tech-card__name">Vue 3 + Vite 5</div>
+                        <div class="tech-card__desc">Composition API + &lt;script setup&gt;</div>
+                    </div>
+                    <div class="tech-card">
+                        <div class="tech-card__icon">📘</div>
+                        <div class="tech-card__name">TypeScript</div>
+                        <div class="tech-card__desc">strict 模式 · 类型与 Pydantic 对齐</div>
+                    </div>
+                    <div class="tech-card">
+                        <div class="tech-card__icon">🎨</div>
+                        <div class="tech-card__name">Element Plus 2.8</div>
+                        <div class="tech-card__desc">unplugin 自动按需 · 中文 locale</div>
+                    </div>
+                    <div class="tech-card">
+                        <div class="tech-card__icon">📦</div>
+                        <div class="tech-card__name">Pinia 2</div>
+                        <div class="tech-card__desc">6 个 stores · 持久化 token</div>
+                    </div>
+                    <div class="tech-card">
+                        <div class="tech-card__icon">🛣</div>
+                        <div class="tech-card__name">Vue Router 4</div>
+                        <div class="tech-card__desc">嵌套路由 + 角色守卫</div>
+                    </div>
+                    <div class="tech-card">
+                        <div class="tech-card__icon">📈</div>
+                        <div class="tech-card__name">ECharts 5 + Vue-ECharts</div>
+                        <div class="tech-card__desc">力导向图 / 节点状态色 / PNG 导出</div>
+                    </div>
+                    <div class="tech-card">
+                        <div class="tech-card__icon">🌐</div>
+                        <div class="tech-card__name">Axios + EventSource</div>
+                        <div class="tech-card__desc">拦截器 / SSE 增量重连</div>
+                    </div>
+                    <div class="tech-card">
+                        <div class="tech-card__icon">🎨</div>
+                        <div class="tech-card__name">Sass + Design Tokens</div>
+                        <div class="tech-card__desc">三层 token · 响应式断点 · 动效</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 19. 系统架构 -->
+        <div class="slide">
+            <div class="slide-content" style="max-width: 1300px;">
+                <div class="slide-eyebrow">ARCHITECTURE</div>
+                <h2 class="slide-title" style="font-size: clamp(24px, 2.8vw, 40px);">前端 → 后端调用链</h2>
+                <div class="arch-flow" style="margin-top: 28px;">
+                    <div class="arch-node">
+                        <div class="arch-node__icon">🖥</div>
+                        <div class="arch-node__name">Vue 视图</div>
+                        <div class="arch-node__desc">Component / Page</div>
+                    </div>
+                    <div class="arch-arrow">→</div>
+                    <div class="arch-node">
+                        <div class="arch-node__icon">📦</div>
+                        <div class="arch-node__name">Pinia Store</div>
+                        <div class="arch-node__desc">auth · course · graph</div>
+                    </div>
+                    <div class="arch-arrow">→</div>
+                    <div class="arch-node">
+                        <div class="arch-node__icon">🔌</div>
+                        <div class="arch-node__name">Axios + SSE</div>
+                        <div class="arch-node__desc">拦截器 · 401 跳登录</div>
+                    </div>
+                    <div class="arch-arrow">→</div>
+                    <div class="arch-node">
+                        <div class="arch-node__icon">⚙️</div>
+                        <div class="arch-node__name">FastAPI</div>
+                        <div class="arch-node__desc">REST + SSE 流</div>
+                    </div>
+                </div>
+                <div class="pill-row" style="margin-top: 32px;">
+                    <span class="pill">POST /api/auth/login</span>
+                    <span class="pill">GET /api/courses</span>
+                    <span class="pill">POST /api/agent/kg-build</span>
+                    <span class="pill">GET /api/courses/&lt;id&gt;/knowledge-points</span>
+                    <span class="pill">POST /api/knowledge-points/&lt;id&gt;/approve</span>
+                    <span class="pill">GET /api/courses/&lt;id&gt;/graph</span>
+                    <span class="pill">POST /api/courses/&lt;id&gt;/graph/publish</span>
+                    <span class="pill">GET /api/courses/&lt;id&gt;/graph/quality-report</span>
+                    <span class="pill">GET /api/llm-configs</span>
+                    <span class="pill">SSE /api/agent/kg-build/&lt;id&gt;/stream</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 20. 关键数字 -->
+        <div class="slide section-title">
+            <div class="slide-content" style="max-width: 1100px;">
+                <div class="slide-eyebrow">BY THE NUMBERS</div>
+                <h1>前端代码规模与覆盖</h1>
+                <div class="slide-metrics" style="margin-top: 36px;">
+                    <div class="metric-card metric-card--accent">
+                        <div class="metric-card__value">17</div>
+                        <div class="metric-card__label">核心页面</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card__value">10</div>
+                        <div class="metric-card__label">课程二级 Tab</div>
+                    </div>
+                    <div class="metric-card metric-card--success">
+                        <div class="metric-card__value">10</div>
+                        <div class="metric-card__label">业务组件</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card__value">6</div>
+                        <div class="metric-card__label">Pinia stores</div>
+                    </div>
+                    <div class="metric-card metric-card--warning">
+                        <div class="metric-card__value">9</div>
+                        <div class="metric-card__label">API 模块</div>
+                    </div>
+                </div>
+                <div class="slide-metrics" style="margin-top: 14px;">
+                    <div class="metric-card">
+                        <div class="metric-card__value">3</div>
+                        <div class="metric-card__label">设计 token 层</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card__value">~120</div>
+                        <div class="metric-card__label">SCSS 变量</div>
+                    </div>
+                    <div class="metric-card metric-card--success">
+                        <div class="metric-card__value">0</div>
+                        <div class="metric-card__label">TypeScript 错误</div>
+                    </div>
+                    <div class="metric-card metric-card--accent">
+                        <div class="metric-card__value">0</div>
+                        <div class="metric-card__label">运行时错误</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card__value">2</div>
+                        <div class="metric-card__label">断点（桌面 / 移动）</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 21. 谢谢 -->
+        <div class="slide hero">
+            <div class="slide-content" style="text-align: center;">
+                <div class="slide-eyebrow" style="color: #adc6fb;">THANK YOU</div>
+                <h1 class="slide-title" style="font-size: clamp(40px, 6vw, 96px);">让教师<br/>持续可用</h1>
+                <p class="slide-subtitle" style="max-width: 700px;">克制的界面承载复杂的信息审核流程<br/>让每一份课程资料都成为可治理的知识资产</p>
+                <div class="hero-meta" style="margin-top: 32px;">
+                    <span>Vue 3 + TypeScript + Element Plus + Pinia + ECharts</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" onclick="prevSlide()">‹</button>
+        <span class="slide-counter"><span id="current">1</span> / <span id="total">21</span></span>
+        <button class="nav-btn" onclick="nextSlide()">›</button>
+    </div>
+
+    <script>
+        let current = 1;
+        const total = document.querySelectorAll('.slide').length;
+        document.getElementById('total').textContent = total;
+
+        function showSlide(n) {
+            if (n < 1) n = 1;
+            if (n > total) n = total;
+            current = n;
+            document.querySelectorAll('.slide').forEach((s, i) => {
+                s.classList.toggle('active', i === n - 1);
+            });
+            document.getElementById('current').textContent = n;
+            document.getElementById('progressBar').style.width = (n / total * 100) + '%';
+        }
+
+        function nextSlide() { showSlide(current + 1); }
+        function prevSlide() { showSlide(current - 1); }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault(); nextSlide();
+            }
+            if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault(); prevSlide();
+            }
+            if (e.key === 'Home') { e.preventDefault(); showSlide(1); }
+            if (e.key === 'End') { e.preventDefault(); showSlide(total); }
+        });
+
+        let touchStartX = 0;
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+        });
+        document.addEventListener('touchend', (e) => {
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(dx) > 60) {
+                if (dx < 0) nextSlide();
+                else prevSlide();
+            }
+        });
+
+        showSlide(1);
+    </script>
+</body>
+</html>

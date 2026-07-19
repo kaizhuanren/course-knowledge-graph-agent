@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+*.egg-info/
+data/
+storage/uploads/course_*/
+storage/exports/*
+storage/chroma/*

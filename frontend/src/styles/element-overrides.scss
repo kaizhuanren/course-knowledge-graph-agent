@@ -1,0 +1,165 @@
+// Element Plus 主题变量覆盖，引用 design tokens
+@use './tokens.scss' as *;
+
+:root {
+  --el-color-primary: #{$color-primary};
+  --el-color-primary-light-3: #{$color-blue-400};
+  --el-color-primary-light-5: #{$color-blue-200};
+  --el-color-primary-light-7: #{$color-blue-100};
+  --el-color-primary-light-9: #{$color-blue-50};
+  --el-color-primary-dark-2: #{$color-blue-600};
+
+  --el-color-success: #{$color-success};
+  --el-color-warning: #{$color-warning};
+  --el-color-danger:  #{$color-danger};
+  --el-color-error:   #{$color-danger};
+  --el-color-info:    #{$color-info};
+
+  --el-text-color-primary:   #{$color-text-primary};
+  --el-text-color-regular:   #{$color-text-regular};
+  --el-text-color-secondary: #{$color-text-secondary};
+  --el-text-color-placeholder: #{$color-text-placeholder};
+  --el-text-color-disabled:  #{$color-neutral-400};
+
+  --el-border-color:        #{$color-border};
+  --el-border-color-light:  #{$color-border-light};
+  --el-border-color-lighter:#{$color-neutral-200};
+  --el-border-color-extra-light: #{$color-neutral-100};
+  --el-border-color-dark:   #{$color-neutral-400};
+
+  --el-fill-color:        #{$color-neutral-100};
+  --el-fill-color-light:  #{$color-neutral-50};
+  --el-fill-color-lighter:#{$color-neutral-0};
+  --el-fill-color-blank:  #{$color-neutral-0};
+
+  --el-bg-color:        #{$color-neutral-0};
+  --el-bg-color-page:   #{$color-bg-page};
+  --el-bg-color-overlay:#{$color-neutral-0};
+
+  --el-border-radius-base: #{$radius-md};
+  --el-border-radius-small:#{$radius-sm};
+
+  --el-font-family: #{$font-family-sans};
+
+  // 表格密度
+  --el-table-header-bg-color: #{$color-neutral-50};
+  --el-table-row-hover-bg-color: #{$color-blue-50};
+  --el-table-border-color: #{$color-border-light};
+  --el-table-header-text-color: #{$color-text-secondary};
+  --el-table-header-font-size: #{$font-size-help};
+  --el-table-cell-padding: 8px 0;
+}
+
+// 全局微调
+.el-button + .el-button {
+  margin-left: 8px;
+}
+
+.el-table {
+  --el-table-cell-padding: 8px 0;
+  font-size: $font-size-table;
+  th.el-table__cell {
+    font-weight: $font-weight-medium;
+    background: $color-neutral-50;
+  }
+  td.el-table__cell {
+    color: $color-text-primary;
+  }
+}
+
+.el-tag.is-light {
+  font-weight: $font-weight-medium;
+  border-radius: $radius-pill;
+}
+
+.el-card,
+.el-drawer,
+.el-dialog {
+  border-radius: $radius-lg;
+}
+
+.el-drawer__header {
+  padding: 16px 20px;
+  margin-bottom: 0;
+  border-bottom: 1px solid $color-border-light;
+  font-weight: $font-weight-semibold;
+}
+
+.el-dialog__header {
+  padding: 16px 20px;
+  margin-right: 0;
+  border-bottom: 1px solid $color-border-light;
+}
+
+.el-dialog__body {
+  padding: 20px;
+}
+
+.el-form-item__label {
+  font-weight: $font-weight-medium;
+  color: $color-text-regular;
+}
+
+.el-tabs__item {
+  font-weight: $font-weight-medium;
+}
+
+.el-step__title {
+  font-size: 13px !important;
+  font-weight: $font-weight-medium;
+}
+
+.el-empty {
+  padding: 32px 0;
+}
+
+.el-upload-dragger {
+  border-radius: $radius-lg !important;
+  background: $color-neutral-50;
+  transition: background $motion-base $ease-standard, border-color $motion-base $ease-standard;
+  &:hover {
+    background: $color-blue-50;
+    border-color: $color-primary;
+  }
+}
+
+// ===== 响应式断点 ===================================================
+@media (max-width: 1280px) {
+  .page { padding: 16px 20px 24px; }
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --layout-sider-width: 200px;
+  }
+}
+
+@media (max-width: 960px) {
+  :root {
+    --layout-sider-width: 64px;
+  }
+  .sidebar {
+    &__brand-text,
+    &__nav-text,
+    &__footer { display: none; }
+    &__item { justify-content: center; padding: 10px; }
+    &__item-icon { width: 20px; }
+  }
+  .topbar__search { max-width: 200px; }
+  .topbar__user-text { display: none; }
+
+  .page { padding: 12px 16px 20px; }
+  .kpi-row { grid-template-columns: repeat(2, 1fr) !important; }
+  .dashboard-grid { grid-template-columns: 1fr !important; }
+  .course-grid { grid-template-columns: 1fr !important; }
+  .build-grid { grid-template-columns: 1fr !important; }
+  .pending-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .quality-hero { flex-direction: column; }
+}
+
+@media (max-width: 640px) {
+  .kpi-row { grid-template-columns: 1fr !important; }
+  .pending-grid { grid-template-columns: 1fr !important; }
+  .stat-grid { grid-template-columns: 1fr 1fr !important; }
+}

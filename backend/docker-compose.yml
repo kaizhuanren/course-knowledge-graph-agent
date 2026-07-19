@@ -1,0 +1,17 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: development
+      DEBUG: "true"
+      DATABASE_URL: sqlite:///./data/app.db
+      JWT_SECRET_KEY: change-me
+      UPLOAD_DIR: ./storage/uploads
+      EXPORT_DIR: ./storage/exports
+    volumes:
+      - ./data:/app/data
+      - ./storage/uploads:/app/storage/uploads
+      - ./storage/exports:/app/storage/exports
+      - ./storage/chroma:/app/storage/chroma

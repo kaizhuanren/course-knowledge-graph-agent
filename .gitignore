@@ -1,0 +1,11 @@
+.env
+.secrets/
+.DS_Store
+.playwright-cli/
+backend/.venv/
+backend/data/
+backend/storage/uploads/
+backend/storage/exports/
+backend/storage/chroma/
+frontend/node_modules/
+frontend/dist/

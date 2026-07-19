@@ -1,0 +1,152 @@
+// =====================================================================
+// Design tokens · 兼容旧路径（与 tokens.scss 保持一致）
+// =====================================================================
+
+// --- Primitive: 原始色阶 ----------------------------------------------
+$color-neutral-0:  #ffffff;
+$color-neutral-50: #fafbfc;
+$color-neutral-100:#f5f7fa;
+$color-neutral-200:#eaeef3;
+$color-neutral-300:#d9dee5;
+$color-neutral-400:#aab2bd;
+$color-neutral-500:#7a8595;
+$color-neutral-600:#525a68;
+$color-neutral-700:#363c47;
+$color-neutral-800:#212733;
+$color-neutral-900:#141926;
+$color-neutral-950:#0c1020;
+
+$color-blue-50:  #ecf2fe;
+$color-blue-100: #d6e3fd;
+$color-blue-200: #adc6fb;
+$color-blue-400: #5e8df7;
+$color-blue-500: #2d6cdf;
+$color-blue-600: #1f57c4;
+$color-blue-700: #163e94;
+
+$color-green-50:  #e8f8ed;
+$color-green-100: #c5efd0;
+$color-green-500: #16a34a;
+$color-green-600: #0d8a3d;
+
+$color-amber-50:  #fff4e0;
+$color-amber-100: #ffe2ad;
+$color-amber-500: #f59e0b;
+$color-amber-600: #d97706;
+
+$color-orange-50:  #fff1e6;
+$color-orange-100: #ffd8b5;
+$color-orange-500: #f97316;
+$color-orange-600: #ea580c;
+
+$color-red-50:  #fdecec;
+$color-red-100: #fbcaca;
+$color-red-500: #ef4444;
+$color-red-600: #dc2626;
+
+$color-violet-50:  #f1eafe;
+$color-violet-500: #7c3aed;
+
+// --- Semantic --------------------------------------------------------
+$color-text-strong:    $color-neutral-900;
+$color-text-primary:   $color-neutral-800;
+$color-text-regular:   $color-neutral-700;
+$color-text-secondary: $color-neutral-500;
+$color-text-placeholder:$color-neutral-400;
+
+$color-bg-page:    $color-neutral-100;
+$color-bg-surface: $color-neutral-0;
+$color-bg-soft:    $color-neutral-50;
+$color-bg-sunken:  $color-neutral-200;
+
+$color-border-light: $color-neutral-200;
+$color-border:       $color-neutral-300;
+$color-divider:      $color-neutral-200;
+
+$color-primary:   $color-blue-500;
+$color-primary-soft: $color-blue-50;
+$color-primary-strong: $color-blue-600;
+
+$color-success:   $color-green-500;
+$color-success-soft: $color-green-50;
+
+$color-warning:   $color-orange-500;
+$color-warning-soft: $color-orange-50;
+
+$color-danger:    $color-red-500;
+$color-danger-soft:$color-red-50;
+
+$color-info:      $color-neutral-500;
+$color-info-soft: $color-neutral-100;
+
+$color-accent:    $color-violet-500;
+$color-accent-soft:$color-violet-50;
+
+$color-sider-bg-from: #1a2238;
+$color-sider-bg-to:   #0f1525;
+$color-sider-text:    #c8d0e0;
+$color-sider-text-active: #ffffff;
+$color-sider-active-bg: rgba(45, 108, 223, 0.92);
+
+// --- Radius -----------------------------------------------------------
+$radius-xs: 2px;
+$radius-sm: 4px;
+$radius-md: 6px;
+$radius-lg: 8px;
+$radius-xl: 12px;
+$radius-pill: 999px;
+
+// --- Shadow -----------------------------------------------------------
+$shadow-xs: 0 1px 2px rgba(15, 21, 37, 0.04);
+$shadow-sm: 0 1px 2px rgba(15, 21, 37, 0.04), 0 1px 6px rgba(15, 21, 37, 0.04);
+$shadow-md: 0 2px 8px rgba(15, 21, 37, 0.06), 0 1px 2px rgba(15, 21, 37, 0.04);
+$shadow-lg: 0 8px 24px rgba(15, 21, 37, 0.08), 0 2px 6px rgba(15, 21, 37, 0.04);
+
+// --- 字体 -------------------------------------------------------------
+$font-family-sans:
+  -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI',
+  'Helvetica Neue', Helvetica, Arial, sans-serif;
+$font-family-mono:
+  ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+$font-size-display: 28px;
+$font-size-page-title: 20px;
+$font-size-section-title: 15px;
+$font-size-body: 13px;
+$font-size-table: 13px;
+$font-size-help: 12px;
+$font-size-mini: 11px;
+
+$line-height-tight: 1.25;
+$line-height-base: 1.5;
+$line-height-loose: 1.7;
+
+$font-weight-regular: 400;
+$font-weight-medium:  500;
+$font-weight-semibold:600;
+$font-weight-bold:    700;
+
+// --- 间距 -------------------------------------------------------------
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 20px;
+$space-6: 24px;
+$space-7: 32px;
+$space-8: 40px;
+$space-9: 56px;
+$space-10: 72px;
+
+// --- 布局 -------------------------------------------------------------
+$layout-sider-width:        220px;
+$layout-sider-width-collapsed: 64px;
+$layout-header-height:      56px;
+$layout-content-max:        1440px;
+
+// --- 动效 -------------------------------------------------------------
+$motion-fast: 120ms;
+$motion-base: 180ms;
+$motion-slow: 260ms;
+$ease-standard: cubic-bezier(0.2, 0, 0, 1);
+$ease-emphasized: cubic-bezier(0.2, 0, 0.2, 1);
