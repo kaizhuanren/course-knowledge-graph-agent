@@ -28,7 +28,10 @@ def register_user(db: Session, payload: PublicUserCreate) -> User:
 
 
 def authenticate(db: Session, payload: UserLogin) -> User:
-    user = db.execute(select(User).where(User.username == payload.username)).scalar_one_or_none()
+    identifier = payload.username.strip()
+    user = db.execute(select(User).where(User.username == identifier)).scalar_one_or_none()
+    if user is None and "@" in identifier:
+        user = db.execute(select(User).where(User.email == identifier)).scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="UNAUTHORIZED")
     if not user.is_active:

@@ -8,3 +8,4 @@ data/
 storage/uploads/course_*/
 storage/exports/*
 storage/chroma/*
+build/

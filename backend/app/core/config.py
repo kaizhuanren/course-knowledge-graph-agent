@@ -25,8 +25,11 @@ class Settings:
     scanned_page_text_threshold = int(os.getenv("SCANNED_PAGE_TEXT_THRESHOLD", "40"))
     vision_description_enabled = _env_bool("VISION_DESCRIPTION_ENABLED", False)
     qwen_vision_model = os.getenv("QWEN_VISION_MODEL", "qwen3-vl-flash")
-    qwen_api_key = os.getenv("QWEN_API_KEY", os.getenv("DASHSCOPE_API_KEY", ""))
-    qwen_base_url = os.getenv("QWEN_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
+    qwen_api_key = os.getenv("QWEN_API_KEY", os.getenv("BAILIAN_API_KEY", os.getenv("DASHSCOPE_API_KEY", "")))
+    # 百炼（阿里云大模型服务平台，原 DashScope / 灵积）的 OpenAI 兼容模式端点
+    # 控制台已迁至 https://bailian.console.aliyun.com/，但 API 域名保持不变
+    # 国际版（新加坡）请改为 https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+    qwen_base_url = os.getenv("QWEN_BASE_URL", os.getenv("BAILIAN_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"))
     openai_api_key = os.getenv("OPENAI_API_KEY", "")
     openai_base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     deepseek_api_key = os.getenv("DEEPSEEK_API_KEY", "")

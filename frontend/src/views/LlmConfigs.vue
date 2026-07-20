@@ -8,6 +8,11 @@ import type { LLMConfigOut } from '@/types/api'
 
 const configStore = useConfigStore()
 
+// 百炼（阿里云大模型服务平台，原 DashScope / 灵积）OpenAI 兼容端点
+// 控制台已迁至 https://bailian.console.aliyun.com/，API 域名保持不变
+// 国际版（新加坡）：https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+const BAILIAN_BASE_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+
 const capability = ref<string>('')
 const dialogVisible = ref(false)
 const form = reactive({
@@ -15,13 +20,25 @@ const form = reactive({
   provider: 'qwen',
   capability: 'chat',
   model_name: 'qwen3.7-plus',
-  base_url: '',
+  base_url: BAILIAN_BASE_URL,
   api_key: '',
   temperature: 0.2,
   max_tokens: 4096,
   is_default: false,
   is_active: true,
 })
+
+const DEFAULT_BASE_URLS: Record<string, string> = {
+  qwen: BAILIAN_BASE_URL,
+  openai: 'https://api.openai.com/v1',
+  deepseek: 'https://api.deepseek.com/v1',
+}
+
+const DEFAULT_MODELS: Record<string, string> = {
+  chat: 'qwen3.7-plus',
+  embedding: 'qwen3.7-text-embedding',
+  vision: 'qwen3-vl-flash',
+}
 
 const filteredConfigs = computed(() =>
   configStore.configs.filter((c) => !capability.value || c.capability === capability.value),
@@ -30,12 +47,20 @@ const filteredConfigs = computed(() =>
 watch(
   () => form.capability,
   (value) => {
+    const fallback = DEFAULT_MODELS[value] ?? 'qwen3.7-plus'
+    const isKnownDefault = Object.values(DEFAULT_MODELS).includes(form.model_name)
+    if (!form.id || isKnownDefault) {
+      form.model_name = fallback
+    }
+  },
+)
+
+watch(
+  () => form.provider,
+  (value) => {
     if (!form.id) {
-      form.model_name = value === 'embedding'
-        ? 'qwen3.7-text-embedding'
-        : value === 'vision'
-          ? 'qwen3-vl-flash'
-          : 'qwen3.7-plus'
+      const defaultUrl = DEFAULT_BASE_URLS[value] ?? ''
+      if (defaultUrl) form.base_url = defaultUrl
     }
   },
 )
@@ -48,7 +73,7 @@ function startCreate() {
     provider: 'qwen',
     capability: 'chat',
     model_name: 'qwen3.7-plus',
-    base_url: '',
+    base_url: BAILIAN_BASE_URL,
     api_key: '',
     temperature: 0.2,
     max_tokens: 4096,
@@ -195,7 +220,7 @@ function removeRow(row: unknown) {
         </el-form-item>
         <el-form-item label="Provider">
           <el-select v-model="form.provider" style="width: 100%">
-          <el-option label="Qwen" value="qwen" />
+          <el-option label="百炼 Qwen" value="qwen" />
           <el-option label="OpenAI" value="openai" />
           <el-option label="DeepSeek" value="deepseek" />
 
@@ -204,10 +229,10 @@ function removeRow(row: unknown) {
           </el-select>
         </el-form-item>
         <el-form-item label="模型名称">
-          <el-input v-model="form.model_name" placeholder="如 gpt-4o-mini, qwen-plus" />
+          <el-input v-model="form.model_name" placeholder="如 qwen-plus, qwen3-max, text-embedding-v3" />
         </el-form-item>
         <el-form-item label="Base URL">
-          <el-input v-model="form.base_url" placeholder="可留空，使用默认" />
+          <el-input v-model="form.base_url" placeholder="选择 Provider 后自动填入默认地址，可手动修改" />
         </el-form-item>
         <el-form-item label="API Key">
           <el-input v-model="form.api_key" type="password" show-password placeholder="仅写入时显示，已保存将脱敏" />

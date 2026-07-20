@@ -26,7 +26,13 @@ const accepted = '.pdf,.pptx,.docx,.txt,.md,.png,.jpg,.jpeg,.webp'
 async function handleUpload(options: { file: File }) {
   try {
     const doc = await docStore.upload(courseId.value, options.file)
-    ElMessage.success(`已上传：${doc.file_name}`)
+    ElMessage.success(`已上传：${doc.file_name}，开始解析...`)
+    try {
+      const r = await docStore.parse(doc.id, enableVision.value)
+      ElMessage.success(`解析完成，共 ${r.chunk_count} 个 chunk`)
+    } catch {
+      /* parse errors will surface in the status column */
+    }
   } catch {
     /* interceptor already showed error */
   }

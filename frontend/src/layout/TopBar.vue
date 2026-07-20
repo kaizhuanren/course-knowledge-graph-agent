@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowDown, SwitchButton, User as UserIcon, Bell, Search } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
@@ -39,6 +39,14 @@ const roleLabel = computed(() => {
   if (auth.role === 'teacher') return '教师'
   return auth.role
 })
+
+const notificationVisible = ref(false)
+const notificationCount = ref(0)
+const notifications = ref<{ id: number; title: string; time: string }[]>([])
+
+function openNotifications() {
+  notificationVisible.value = !notificationVisible.value
+}
 </script>
 
 <template>
@@ -61,11 +69,33 @@ const roleLabel = computed(() => {
     </div>
 
     <div class="topbar__actions">
-      <el-tooltip content="任务通知" placement="bottom">
-        <el-badge :value="2" :max="99" class="topbar__bell">
-          <el-button :icon="Bell" circle plain />
-        </el-badge>
-      </el-tooltip>
+      <el-popover
+        v-model:visible="notificationVisible"
+        placement="bottom-end"
+        :width="320"
+        trigger="manual"
+        popper-class="topbar__notif-popover"
+      >
+        <template #reference>
+          <el-tooltip content="任务通知" placement="bottom">
+            <el-badge :value="notificationCount" :max="99" :hidden="notificationCount === 0" class="topbar__bell">
+              <el-button :icon="Bell" circle plain @click="openNotifications" />
+            </el-badge>
+          </el-tooltip>
+        </template>
+        <div class="topbar__notif">
+          <div class="topbar__notif-title">任务通知</div>
+          <div v-if="notifications.length === 0" class="topbar__notif-empty">
+            <el-empty description="暂无任务" :image-size="80" />
+          </div>
+          <ul v-else class="topbar__notif-list">
+            <li v-for="n in notifications" :key="n.id" class="topbar__notif-item">
+              <div class="topbar__notif-item-title">{{ n.title }}</div>
+              <div class="topbar__notif-item-time">{{ n.time }}</div>
+            </li>
+          </ul>
+        </div>
+      </el-popover>
       <el-dropdown trigger="click" @command="handleCommand">
         <button class="topbar__user" type="button">
           <span class="topbar__avatar">
@@ -201,6 +231,51 @@ const roleLabel = computed(() => {
   &__caret {
     color: $color-text-secondary;
     font-size: 12px;
+  }
+}
+
+.topbar__notif {
+  &-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: $color-text-strong;
+    padding: 4px 0 12px;
+    border-bottom: 1px solid $color-border-light;
+    margin-bottom: 8px;
+  }
+
+  &-empty {
+    padding: 12px 0;
+  }
+
+  &-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  &-item {
+    padding: 10px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background $motion-fast $ease-standard;
+
+    &:hover {
+      background: $color-bg-soft;
+    }
+
+    &-title {
+      font-size: 13px;
+      color: $color-text-regular;
+      margin-bottom: 4px;
+    }
+
+    &-time {
+      font-size: 11px;
+      color: $color-text-secondary;
+    }
   }
 }
 </style>

@@ -270,6 +270,8 @@ async def _llm_extract_kps(
     model_config_id: Optional[int],
     requested_by: int,
     task_id: int,
+    schema_mode: str = "strict",
+    task: BuildTask = None,
 ) -> List[dict]:
     """Use LLM to extract knowledge points from document chunks."""
     resolved = resolve_config(db, "chat", model_config_id)
@@ -277,8 +279,11 @@ async def _llm_extract_kps(
 
     batch_size = 5
     all_terms: List[dict] = []
+    total_chunks = len(chunks)
+    total_batches = (total_chunks + batch_size - 1) // batch_size
+    last_emit_at = 0.0
 
-    for i in range(0, len(chunks), batch_size):
+    for batch_idx, i in enumerate(range(0, total_chunks, batch_size), start=1):
         batch = chunks[i:i + batch_size]
         content_lines = []
         for chunk in batch:
@@ -318,7 +323,26 @@ async def _llm_extract_kps(
                     continue
                 all_terms.append(item.model_dump())
         except (ValidationError, ValueError, TypeError):
-            continue
+            pass
+        except Exception as exc:
+            if task is not None:
+                await emit_event(
+                    db, task, "llm_batch_error", "kp_extraction",
+                    f"批次 {batch_idx}/{total_batches} 调用失败：{str(exc)[:120]}",
+                    42, {"batch": batch_idx, "total_batches": total_batches},
+                )
+        finally:
+            if task is not None:
+                now = asyncio.get_event_loop().time()
+                if now - last_emit_at >= 2.0 or batch_idx == total_batches:
+                    pct = 42 + round((batch_idx / max(total_batches, 1)) * 13)
+                    await emit_event(
+                        db, task, "llm_batch_done", "kp_extraction",
+                        f"LLM 已处理 {batch_idx}/{total_batches} 批（共 {total_chunks} 个 chunk）",
+                        pct,
+                        {"batch": batch_idx, "total_batches": total_batches, "total_chunks": total_chunks, "found": len(all_terms)},
+                    )
+                    last_emit_at = now
 
     return all_terms
 
@@ -504,7 +528,7 @@ async def run_build_task(task_id: int) -> None:
                 llm_terms = await _llm_extract_kps(
                     db, chunks, course, agent_config,
                     task.model_config_id, task.requested_by, task.id,
-                    task.schema_mode,
+                    task.schema_mode, task=task,
                 )
             except Exception as exc:
                 await emit_event(db, task, "llm_extraction_fallback", "kp_extraction", "LLM 抽取失败，降级为正则抽取", 42)
@@ -558,7 +582,9 @@ async def run_build_task(task_id: int) -> None:
 
         regex_fallback_count = 0
         extraction_chunks = chunks if options["extract"] else []
-        for chunk in extraction_chunks:
+        total_extraction_chunks = len(extraction_chunks)
+        regex_last_emit = asyncio.get_event_loop().time()
+        for chunk_idx, chunk in enumerate(extraction_chunks, start=1):
             _ensure_not_cancelled(db, task)
             chapter = chapter_by_title.get(chunk.chapter_title or fallback_title)
             for term in _candidate_terms(chunk.text):
@@ -591,8 +617,16 @@ async def run_build_task(task_id: int) -> None:
                 ))
                 kp_by_name[normalized] = kp
                 regex_fallback_count += 1
-            if len(kp_by_name) and len(kp_by_name) % 20 == 0:
-                await emit_event(db, task, "chunk_extracted", "kp_extraction", "知识点抽取进行中", 50, {"kp_count": len(kp_by_name)})
+            now = asyncio.get_event_loop().time()
+            if now - regex_last_emit >= 1.5 or chunk_idx == total_extraction_chunks:
+                pct = 55 + round((chunk_idx / max(total_extraction_chunks, 1)) * 7)
+                await emit_event(
+                    db, task, "chunk_extracted", "kp_extraction",
+                    f"正则抽取已扫 {chunk_idx}/{total_extraction_chunks} 个 chunk",
+                    pct,
+                    {"kp_count": len(kp_by_name), "chunk_index": chunk_idx, "total_chunks": total_extraction_chunks},
+                )
+                regex_last_emit = now
         db.commit()
         await emit_event(
             db,
@@ -892,7 +926,10 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
     if has_cycle():
         issues.append(("prerequisite_cycle", "high", "PREREQUISITE_OF 存在环路", "relation", None))
 
-    score = max(0, 100 - sum({"high": 8, "medium": 4, "low": 1}[severity] for _, severity, _, _, _ in issues))
+    if not kps:
+        score = 0
+    else:
+        score = max(0, 100 - sum({"high": 8, "medium": 4, "low": 1}[severity] for _, severity, _, _, _ in issues))
     report = QualityReport(
         course_id=course_id,
         version_id=version_id,

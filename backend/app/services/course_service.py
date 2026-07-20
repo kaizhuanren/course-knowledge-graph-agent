@@ -2,9 +2,30 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Course, Document, DocumentChunk, KnowledgePoint, KnowledgeRelation, User
+from sqlalchemy import delete
+
+from app.db.models import (
+    BuildTask,
+    Chapter,
+    CodeSequence,
+    Course,
+    Document,
+    DocumentAsset,
+    DocumentChunk,
+    DocumentElement,
+    EvidenceLink,
+    ExportJob,
+    GraphVersion,
+    KnowledgePoint,
+    KnowledgeRelation,
+    QualityIssue,
+    QualityReport,
+    TaskEvent,
+    User,
+)
 from app.schemas.course import CourseCreate, CourseUpdate
 from app.services.audit_service import audit
+from app.utils.codes import next_code
 
 
 def list_courses(db: Session, user: User):
@@ -24,6 +45,15 @@ def create_course(db: Session, user: User, payload: CourseCreate) -> Course:
         visibility=payload.visibility,
     )
     db.add(course)
+    db.flush()
+    version = GraphVersion(
+        course_id=course.id,
+        version_code=next_code(db, course, "V"),
+        version_name="初始版本",
+        status="draft",
+        created_by=user.id,
+    )
+    db.add(version)
     db.flush()
     audit(db, user.id, "create_course", course.id, "course", course.id)
     db.commit()
@@ -45,6 +75,26 @@ def update_course(db: Session, user: User, course: Course, payload: CourseUpdate
 
 def delete_course(db: Session, user: User, course: Course) -> None:
     audit(db, user.id, "delete_course", course.id, "course", course.id)
+    course_id = course.id
+    task_ids = [row.id for row in db.execute(select(BuildTask.id).where(BuildTask.course_id == course_id)).all()]
+    if task_ids:
+        db.execute(delete(TaskEvent).where(TaskEvent.task_id.in_(task_ids)))
+    db.execute(delete(BuildTask).where(BuildTask.course_id == course_id))
+    report_ids = [row.id for row in db.execute(select(QualityReport.id).where(QualityReport.course_id == course_id)).all()]
+    if report_ids:
+        db.execute(delete(QualityIssue).where(QualityIssue.report_id.in_(report_ids)))
+    db.execute(delete(QualityReport).where(QualityReport.course_id == course_id))
+    db.execute(delete(ExportJob).where(ExportJob.course_id == course_id))
+    db.execute(delete(EvidenceLink).where(EvidenceLink.course_id == course_id))
+    db.execute(delete(KnowledgeRelation).where(KnowledgeRelation.course_id == course_id))
+    db.execute(delete(KnowledgePoint).where(KnowledgePoint.course_id == course_id))
+    db.execute(delete(Chapter).where(Chapter.course_id == course_id))
+    db.execute(delete(GraphVersion).where(GraphVersion.course_id == course_id))
+    db.execute(delete(DocumentElement).where(DocumentElement.course_id == course_id))
+    db.execute(delete(DocumentAsset).where(DocumentAsset.course_id == course_id))
+    db.execute(delete(DocumentChunk).where(DocumentChunk.course_id == course_id))
+    db.execute(delete(Document).where(Document.course_id == course_id))
+    db.execute(delete(CodeSequence).where(CodeSequence.course_id == course_id))
     db.delete(course)
     db.commit()
 

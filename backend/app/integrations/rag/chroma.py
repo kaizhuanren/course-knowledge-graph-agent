@@ -34,7 +34,11 @@ def _embeddings(config: ResolvedLLMConfig) -> Any:
         model=config.model_name,
         api_key=config.api_key,
         base_url=config.base_url,
-        chunk_size=32,
+        # 百炼 Embedding API 单次最多 20 条（qwen3.7-text-embedding 等），超过会返回 400
+        chunk_size=20,
+        # 关掉 langchain 默认的 token 预分词，否则它会把 token id 数组发给百炼，
+        # 百炼返回 400 "input.contents is neither str nor list of str"
+        check_embedding_ctx_length=False,
     )
 
 
@@ -63,32 +67,85 @@ async def index_chunks(
         return 0
     config = resolve_config(db, "embedding", embedding_config_id)
     store = _store(chunks[0].course_id, config)
+    # 先把所有 chunk 准备好（page_content + metadata + id）
     documents = []
     ids = []
+    chunk_index_by_id = {}
     for chunk in chunks:
-        documents.append(
-            {
-                "page_content": chunk.text,
-                "metadata": {
-                    "chunk_id": chunk.id,
-                    "document_id": chunk.document_id,
-                    "course_id": chunk.course_id,
-                    "page_number": chunk.page_number or 0,
-                    "slide_number": chunk.slide_number or 0,
-                    "chapter_title": chunk.chapter_title or "",
-                },
-            }
-        )
-        ids.append(chunk.embedding_id or "chunk:{}".format(chunk.id))
+        documents.append({
+            "page_content": chunk.text,
+            "metadata": {
+                "chunk_id": chunk.id,
+                "document_id": chunk.document_id,
+                "course_id": chunk.course_id,
+                "page_number": chunk.page_number or 0,
+                "slide_number": chunk.slide_number or 0,
+                "chapter_title": chunk.chapter_title or "",
+            },
+        })
+        eid = chunk.embedding_id or "chunk:{}".format(chunk.id)
+        ids.append(eid)
+        chunk_index_by_id[eid] = chunk
     started_at = perf_counter()
     try:
         from langchain_core.documents import Document
+        from openai import AsyncOpenAI
 
-        await asyncio.to_thread(
-            store.add_documents,
-            [Document(page_content=item["page_content"], metadata=item["metadata"]) for item in documents],
-            ids=ids,
-        )
+        # 用 async client + 手动 batch + 进度事件 + 重试
+        client = AsyncOpenAI(api_key=config.api_key, base_url=config.base_url)
+        batch_size = 20
+        total = len(documents)
+        last_emit_at = 0.0
+        loop = asyncio.get_event_loop()
+        for batch_idx in range(0, total, batch_size):
+            end = min(batch_idx + batch_size, total)
+            batch_docs = documents[batch_idx:end]
+            batch_ids = ids[batch_idx:end]
+            batch_texts = [d["page_content"] for d in batch_docs]
+            batch_num = batch_idx // batch_size + 1
+            total_batches = (total + batch_size - 1) // batch_size
+            # 失败的 batch 重试 3 次（百炼偶发 5000203 Embedding_pipeline_Error）
+            last_err = None
+            for attempt in range(3):
+                try:
+                    resp = await client.embeddings.create(
+                        model=config.model_name, input=batch_texts
+                    )
+                    embeddings = [item.embedding for item in resp.data]
+                    # 用 sync to_thread 写回 chroma（保持原来 add_documents 行为）
+                    await asyncio.to_thread(
+                        store._collection.upsert,
+                        metadatas=[d["metadata"] for d in batch_docs],
+                        embeddings=embeddings,
+                        documents=[d["page_content"] for d in batch_docs],
+                        ids=batch_ids,
+                    )
+                    last_err = None
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    if attempt < 2:
+                        await asyncio.sleep(2 ** attempt)
+            if last_err is not None:
+                raise last_err
+
+            # 发送进度事件（throttle 到 2 秒一次，或最后一批必发）
+            now = loop.time()
+            if task_id is not None and (now - last_emit_at >= 2.0 or end >= total):
+                # 进度从 22 增长到 24（参考 task_service.py 的进度区间）
+                pct = 22 + round((end / total) * 2)
+                from app.services.task_service import emit_event
+                from app.db.models import BuildTask
+                task = db.get(BuildTask, task_id) if task_id else None
+                if task is not None:
+                    await emit_event(
+                        db, task, "embedding_batch_done", "embedding",
+                        f"向量索引已写入 {end}/{total} 个 chunk（第 {batch_num}/{total_batches} 批）",
+                        pct,
+                        {"indexed": end, "total": total, "batch": batch_num, "total_batches": total_batches},
+                    )
+                last_emit_at = now
+
         _record_call(
             db,
             user_id,
@@ -99,7 +156,7 @@ async def index_chunks(
             "success",
             started_at,
         )
-        return len(chunks)
+        return total
     except Exception as exc:
         _record_call(
             db,

@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import decrypt_api_key, encrypt_api_key, mask_secret
 from app.db.models import LLMConfig
 from app.schemas.config import LLMConfigCreate, LLMConfigOut, LLMConfigUpdate
@@ -62,3 +63,34 @@ def set_default_config(db: Session, config: LLMConfig) -> LLMConfig:
     db.commit()
     db.refresh(config)
     return config
+
+
+def seed_default_llm_configs(db: Session) -> int:
+    if not settings.qwen_api_key:
+        return 0
+    existing = {row.capability for row in db.execute(select(LLMConfig.capability).where(LLMConfig.provider == "qwen")).all()}
+    defaults = [
+        ("chat", settings.qwen_chat_model),
+        ("embedding", settings.qwen_embedding_model),
+        ("vision", settings.qwen_vision_model),
+    ]
+    created = 0
+    for capability, model_name in defaults:
+        if capability in existing:
+            continue
+        db.add(LLMConfig(
+            provider="qwen",
+            capability=capability,
+            model_name=model_name,
+            base_url=settings.qwen_base_url,
+            api_key_encrypted=encrypt_api_key(settings.qwen_api_key),
+            temperature=0.2,
+            max_tokens=4096,
+            is_default=True,
+            is_active=True,
+        ))
+        existing.add(capability)
+        created += 1
+    if created:
+        db.commit()
+    return created

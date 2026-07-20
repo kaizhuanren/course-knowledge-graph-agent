@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Calendar, View } from '@element-plus/icons-vue'
 import type { CourseOut, GraphVersionOut } from '@/types/api'
 
@@ -18,6 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const route = useRoute()
+const router = useRouter()
 
 const tabs = [
   { name: 'course-overview', label: '概览' },
@@ -36,6 +37,15 @@ const active = computed(() => {
   const matched = tabs.find((t) => t.name === route.name)
   return matched?.name || 'course-overview'
 })
+
+function goTab(name: string) {
+  if (name === route.name) return
+  router.push({ name, params: { courseId: route.params.courseId }, query: route.query })
+}
+
+function onTabClick(pane: { paneName?: string | number }) {
+  if (typeof pane.paneName === 'string') goTab(pane.paneName)
+}
 
 const versionLabel = computed(() =>
   props.course.active_version_id
@@ -101,7 +111,7 @@ const selectedVersion = computed(() => props.versions?.find((item) => item.id ==
       </div>
     </div>
 
-    <el-tabs class="course-header__tabs" :model-value="active">
+    <el-tabs class="course-header__tabs" :model-value="active" @tab-click="onTabClick">
       <el-tab-pane v-for="t in tabs" :key="t.name" :name="t.name" :label="t.label" />
     </el-tabs>
   </header>
