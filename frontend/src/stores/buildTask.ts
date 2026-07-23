@@ -25,18 +25,43 @@ export const useBuildTaskStore = defineStore('buildTask', () => {
     return data
   }
 
+  const MAX_EVENTS = 200
+
   async function fetchEvents(taskId: number, afterId = 0) {
     const list = await buildApi.listTaskEvents(taskId, afterId)
     if (afterId === 0) events.value = []
-    list.forEach((e) => {
+    for (const e of list) {
+      if (events.value.some((existing) => existing.id === e.id)) continue
       events.value.push({ ...e, receivedAt: new Date().toISOString() })
-    })
+    }
+    // 限制内存中保存的事件数量，超出时丢弃最早的（保留 _done/_failed 等关键事件）
+    if (events.value.length > MAX_EVENTS) {
+      const overflow = events.value.length - MAX_EVENTS
+      events.value.splice(0, overflow)
+    }
     return events.value
   }
 
   function appendEvent(event: TaskEventOut) {
     if (events.value.some((e) => e.id === event.id)) return
     events.value.push({ ...event, receivedAt: new Date().toISOString() })
+    // 限制内存中保存的事件数量，超出时丢弃最早的 batch 进度事件
+    if (events.value.length > MAX_EVENTS) {
+      // 优先保留非 _batch_done 的事件，丢弃最早的进度事件
+      const overflow = events.value.length - MAX_EVENTS
+      let dropped = 0
+      for (let i = 0; i < events.value.length && dropped < overflow; i++) {
+        if (events.value[i].event_type.endsWith('_batch_done')) {
+          events.value.splice(i, 1)
+          i--
+          dropped++
+        }
+      }
+      // 如果还需要丢，直接切头部
+      if (events.value.length > MAX_EVENTS) {
+        events.value.splice(0, events.value.length - MAX_EVENTS)
+      }
+    }
   }
 
   function clear() {

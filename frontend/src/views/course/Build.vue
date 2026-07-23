@@ -11,6 +11,7 @@ import { useDocumentStore } from '@/stores/document'
 import { useConfigStore } from '@/stores/config'
 import { useAuthStore } from '@/stores/auth'
 import * as agentApi from '@/api/agentConfig'
+import * as buildApi from '@/api/build'
 import { createTaskStream, type TaskEventPayload } from '@/utils/taskStream'
 import { formatDate, relativeTime } from '@/utils/format'
 import { SCHEMA_MODE_LABEL } from '@/utils/constants'
@@ -33,9 +34,20 @@ const agentConfigs = ref<AgentConfigOut[]>([])
 const schemaMode = ref('strict')
 const optionKeys = BUILD_OPTION_KEYS
 const options = ref<string[]>([...optionKeys])
+// 高置信度自动通过阈值，0=关闭
+const autoApproveThreshold = ref(0.85)
 
 const starting = ref(false)
 let stream: { close: () => void } | null = null
+
+// 进度/批量事件不需要每次都 refresh task；只在 stage 切换或状态变化时刷新
+const PROGRESS_EVENT_TYPES = new Set([
+  'embedding_batch_done',
+  'llm_batch_done',
+  'chunk_extracted',
+])
+let lastRefreshAt = 0
+let lastStatus = ''
 
 const steps = [
   { key: 'select', label: '选择资料' },
@@ -68,6 +80,24 @@ onMounted(async () => {
   modelConfigId.value = chat?.id ?? configStore.configs.find((c) => c.capability === 'chat')?.id ?? null
   embeddingConfigId.value = embed?.id ?? configStore.configs.find((c) => c.capability === 'embedding')?.id ?? null
   agentConfigId.value = agentConfigs.value.find((c) => c.is_default)?.id ?? agentConfigs.value[0]?.id ?? null
+  // 加载该课程最近的 build task，恢复状态（防止刷新页面后丢失）
+  try {
+    const latest = await buildApi.getLatestBuildTask(courseId.value)
+    if (latest) {
+      buildStore.currentTask = latest
+      await buildStore.fetchEvents(latest.id, 0)
+      // 如果后端服务重启后状态变 pending/服务重启消息，提示用户重新启动
+      // 如果仍是 running，重新接 SSE
+      if (latest.status === 'running') {
+        await runStream(latest.id)
+      } else if (latest.status === 'pending' && latest.error_message && latest.error_message.includes('重启')) {
+        ElMessage.warning('检测到上次构建因服务重启中断，可重新启动')
+      }
+    }
+  } catch (e) {
+    // 拉取失败不阻塞 UI
+    console.warn('load latest build task failed', e)
+  }
 })
 
 onBeforeUnmount(() => stream?.close())
@@ -79,7 +109,7 @@ async function startBuild() {
   }
   starting.value = true
   try {
-    const buildOptions = buildOptionPayload(options.value)
+    const buildOptions = { ...buildOptionPayload(options.value), auto_approve_threshold: autoApproveThreshold.value }
     const task = await buildStore.create({
       course_id: courseId.value,
       document_ids: selectedDocs.value,
@@ -101,10 +131,32 @@ async function reconnect() {
   await runStream(buildStore.currentTask.id)
 }
 
+// 只展示最近 50 条事件，避免 el-table 渲染几百行导致卡顿
+// 完整事件流仍可从「事件时间线」看，并保留所有关键节点（_started/_done/_failed）
+const recentEvents = computed(() => {
+  const list = buildStore.events
+  if (list.length <= 50) return list.slice().reverse()
+  // 优先保留非 _batch_done 事件，再补最近的 _batch_done
+  const important: typeof list = []
+  const batches: typeof list = []
+  for (let i = list.length - 1; i >= 0 && important.length + batches.length < 50; i--) {
+    const ev = list[i]
+    if (ev.event_type.endsWith('_batch_done') || ev.event_type === 'llm_extraction' || ev.event_type === 'llm_relation_analysis') {
+      batches.unshift(ev)
+    } else {
+      important.unshift(ev)
+    }
+  }
+  // 把 batches 插到 important 前面（保持时间倒序）
+  return [...batches.reverse(), ...important]
+})
+
 async function runStream(taskId: number) {
   stream?.close()
   await buildStore.refresh(taskId)
   await buildStore.fetchEvents(taskId, 0)
+  lastStatus = buildStore.currentTask?.status ?? ''
+  lastRefreshAt = Date.now()
   const lastEventId = buildStore.events.reduce((latest, event) => Math.max(latest, event.id), 0)
 
   const apiBase = import.meta.env.VITE_API_BASE || window.location.origin
@@ -124,7 +176,22 @@ async function runStream(taskId: number) {
         payload_json: event.payload_json ?? '{}',
         created_at: event.created_at,
       })
-      buildStore.refresh(taskId).catch(() => undefined)
+      // 只在 stage 切换、状态变化、或超过 3 秒未刷新时才拉取任务状态
+      // 避免每条 batch 事件都触发一次 HTTP 请求
+      const isProgress = PROGRESS_EVENT_TYPES.has(event.event_type)
+      const now = Date.now()
+      const shouldRefresh =
+        !isProgress ||
+        now - lastRefreshAt > 3000
+      if (shouldRefresh) {
+        lastRefreshAt = now
+        buildStore.refresh(taskId).then(() => {
+          const newStatus = buildStore.currentTask?.status ?? ''
+          if (newStatus !== lastStatus) {
+            lastStatus = newStatus
+          }
+        }).catch(() => undefined)
+      }
     },
     onError() {
       buildStore.streamStatus = 'error'
@@ -219,6 +286,23 @@ async function cancel() {
               <el-checkbox value="quality">质量检测</el-checkbox>
             </el-checkbox-group>
           </el-form-item>
+          <el-form-item label="自动审批阈值">
+            <div class="threshold-row">
+              <el-slider
+                v-model="autoApproveThreshold"
+                :min="0"
+                :max="1"
+                :step="0.05"
+                :format-tooltip="(v: number) => v === 0 ? '关闭' : `≥ ${(v * 100).toFixed(0)}% 自动通过`"
+                style="flex: 1; max-width: 360px"
+              />
+              <span class="threshold-value">
+                <template v-if="autoApproveThreshold === 0">关闭</template>
+                <template v-else>≥ {{ (autoApproveThreshold * 100).toFixed(0) }}% 自动通过</template>
+              </span>
+              <span class="threshold-hint">低于阈值留待人工复核</span>
+            </div>
+          </el-form-item>
         </el-form>
         <div class="build-actions">
           <el-button
@@ -276,7 +360,7 @@ async function cancel() {
       </el-alert>
       <TaskTimeline :events="buildStore.events" />
 
-      <el-table :data="buildStore.events.slice().reverse()" stripe class="event-table">
+      <el-table :data="recentEvents" stripe class="event-table" :max-height="400">
         <el-table-column label="时间" width="170">
           <template #default="{ row }">{{ formatDate(row.created_at, false) }}</template>
         </el-table-column>
@@ -305,6 +389,24 @@ async function cancel() {
 
 <style scoped lang="scss">
 @use "../../styles/variables.scss" as *;
+
+.threshold-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+
+  .threshold-value {
+    font-weight: 600;
+    color: $color-primary;
+    white-space: nowrap;
+    min-width: 130px;
+  }
+  .threshold-hint {
+    font-size: $font-size-help;
+    color: $color-text-secondary;
+  }
+}
 
 
 .build-grid {

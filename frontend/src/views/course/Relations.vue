@@ -22,6 +22,11 @@ const relationType = ref<RelationType | ''>('')
 const keyword = ref('')
 const selection = ref<RelationOut[]>([])
 
+// 置信度分组（同 KP）
+type ConfidenceGroup = 'auto' | 'recommend' | 'required' | 'all'
+const confidenceGroup = ref<ConfidenceGroup>('all')
+const LOW_CONF_THRESHOLD = 0.6
+
 const drawerVisible = ref(false)
 const drawerEvidence = ref<EvidenceOut[]>([])
 const drawerRel = ref<RelationOut | null>(null)
@@ -36,6 +41,19 @@ async function reload() {
   await graphStore.fetchRelations(courseId.value, {
     status: status.value || undefined,
   })
+  // 只为前 30 条关系加载证据（其余显示"—"，需要时再点开抽屉）
+  const list = graphStore.relations
+  const toLoad = list.filter((r) => !evidenceMap.value[r.id]).slice(0, 30)
+  await Promise.all(
+    toLoad.map(async (r) => {
+      try {
+        const ev = await graphApi.getRelationEvidence(r.id)
+        evidenceMap.value[r.id] = ev
+      } catch {
+        evidenceMap.value[r.id] = []
+      }
+    }),
+  )
 }
 
 onMounted(async () => {
@@ -44,16 +62,33 @@ onMounted(async () => {
 
 watch(status, () => reload())
 
-const filteredList = computed(() =>
-  graphStore.relations.filter((r) => {
+const filteredList = computed(() => {
+  let result = graphStore.relations.filter((r) => {
     const matchType = !relationType.value || r.relation_type === relationType.value
     const matchKw =
       !keyword.value ||
       r.source_code.includes(keyword.value) ||
       r.target_code.includes(keyword.value)
     return matchType && matchKw
-  }),
-)
+  })
+  if (confidenceGroup.value === 'auto') {
+    result = result.filter((r) => r.status === 'approved')
+  } else if (confidenceGroup.value === 'recommend') {
+    result = result.filter((r) => r.status === 'pending' && r.confidence >= LOW_CONF_THRESHOLD)
+  } else if (confidenceGroup.value === 'required') {
+    result = result.filter((r) => r.status === 'pending' && r.confidence < LOW_CONF_THRESHOLD)
+  }
+  return result
+})
+
+const groupStats = computed(() => {
+  const list = graphStore.relations
+  return {
+    auto: list.filter((r) => r.status === 'approved').length,
+    recommend: list.filter((r) => r.status === 'pending' && r.confidence >= LOW_CONF_THRESHOLD).length,
+    required: list.filter((r) => r.status === 'pending' && r.confidence < LOW_CONF_THRESHOLD).length,
+  }
+})
 
 function onSelection(rows: RelationOut[]) {
   selection.value = rows
@@ -169,6 +204,25 @@ async function batchApprove() {
       </div>
 
       <div class="rel-table">
+        <div class="confidence-tabs">
+          <button
+            v-for="tab in [
+              { key: 'all', label: '全部', tone: 'neutral', count: graphStore.relations.length },
+              { key: 'auto', label: '已自动通过', tone: 'success', count: groupStats.auto, hint: '≥ 阈值自动过' },
+              { key: 'recommend', label: '建议复核', tone: 'warning', count: groupStats.recommend, hint: `≥ ${(LOW_CONF_THRESHOLD*100).toFixed(0)}% 但 < 阈值` },
+              { key: 'required', label: '强制复核', tone: 'danger', count: groupStats.required, hint: `< ${(LOW_CONF_THRESHOLD*100).toFixed(0)}% 必看` },
+            ]"
+            :key="tab.key"
+            class="confidence-tab"
+            :class="[`is-${tab.tone}`, { 'is-active': confidenceGroup === tab.key }]"
+            @click="confidenceGroup = tab.key as ConfidenceGroup"
+          >
+            <span class="confidence-tab__label">{{ tab.label }}</span>
+            <span class="confidence-tab__count">{{ tab.count }}</span>
+            <span v-if="tab.hint" class="confidence-tab__hint">{{ tab.hint }}</span>
+          </button>
+        </div>
+
         <RelationTable
           :data="filteredList"
           :documents="docStore.documents"
@@ -241,6 +295,63 @@ async function batchApprove() {
 
 <style scoped lang="scss">
 @use "../../styles/variables.scss" as *;
+
+.confidence-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.confidence-tab {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: $radius-md;
+  border: 1px solid $color-border-light;
+  background: $color-bg-surface;
+  color: $color-text-secondary;
+  cursor: pointer;
+  transition: all $motion-fast $ease-standard;
+  font-size: 13px;
+
+  &:hover {
+    border-color: $color-primary;
+    color: $color-text-primary;
+  }
+
+  &.is-active {
+    border-color: $color-primary;
+    background: $color-primary-soft;
+    color: $color-primary;
+  }
+
+  &.is-success.is-active {
+    border-color: $color-success;
+    background: rgba($color-success, 0.1);
+    color: $color-success;
+  }
+  &.is-warning.is-active {
+    border-color: $color-warning;
+    background: rgba($color-warning, 0.1);
+    color: $color-warning;
+  }
+  &.is-danger.is-active {
+    border-color: $color-danger;
+    background: rgba($color-danger, 0.1);
+    color: $color-danger;
+  }
+
+  &__count {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  &__hint {
+    font-size: 11px;
+    color: $color-text-placeholder;
+  }
+}
 
 
 .filter-row {

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import ConfidenceBar from './ConfidenceBar.vue'
 import StatusTag from './StatusTag.vue'
 import {
   View,
@@ -9,7 +8,7 @@ import {
   Check,
   Close,
 } from '@element-plus/icons-vue'
-import { RELATION_LABEL } from '@/utils/constants'
+import { RELATION_LABEL, STATUS_LABEL } from '@/utils/constants'
 import type {
   DocumentOut,
   EvidenceOut,
@@ -33,6 +32,10 @@ const emit = defineEmits<{
   (e: 'reject', row: RelationOut): void
   (e: 'selection-change', rows: RelationOut[]): void
 }>()
+
+function emitViewEvidence(row: RelationOut) {
+  emit('view-evidence', row)
+}
 
 const selection = ref<RelationOut[]>([])
 
@@ -64,6 +67,27 @@ function rejectRow(row: unknown) {
 function evidenceCount(id: number) {
   return props.evidenceMap?.[id]?.length ?? 0
 }
+
+function firstEvidence(id: number): string {
+  const ev = props.evidenceMap?.[id]?.[0]
+  if (!ev) return ''
+  const q = (ev.quote || '').trim()
+  return q.length > 60 ? q.slice(0, 60) + '…' : q
+}
+
+function firstEvidenceLocation(id: number): string {
+  const ev = props.evidenceMap?.[id]?.[0]
+  if (!ev) return ''
+  const parts: string[] = []
+  if (ev.page_number) parts.push(`第 ${ev.page_number} 页`)
+  else if (ev.slide_number) parts.push(`第 ${ev.slide_number} 张`)
+  if (ev.chunk_code) parts.push(ev.chunk_code)
+  return parts.join(' · ')
+}
+
+// 状态/置信度直接用文本，不再用 el-tag + ConfidenceBar 组件（每行 10+ 组件 → 1000+ 行 = 10000+ 组件实例）
+const statusText = (s: string) => STATUS_LABEL[s as RelationStatus] || s
+const confClass = (c: number) => c >= 0.8 ? 'conf-high' : c >= 0.5 ? 'conf-mid' : 'conf-low'
 </script>
 
 <template>
@@ -72,79 +96,62 @@ function evidenceCount(id: number) {
     :loading="loading"
     stripe
     row-key="id"
+    height="100%"
+    :max-height="600"
     @selection-change="onSelection"
   >
     <el-table-column type="selection" width="40" />
-    <el-table-column label="源知识点" prop="source_code" min-width="130" show-overflow-tooltip />
-    <el-table-column label="关系" width="100" align="center">
+    <el-table-column label="源" prop="source_code" min-width="110" show-overflow-tooltip />
+    <el-table-column label="关系" width="80" align="center">
       <template #default="{ row }">
-        <div class="relation-pill">
+        <span class="relation-pill">
           <span class="relation-pill__arrow">→</span>
           <span class="relation-pill__type">
             {{ RELATION_LABEL[row.relation_type as RelationType] || row.relation_type }}
           </span>
-        </div>
+        </span>
       </template>
     </el-table-column>
-    <el-table-column label="目标知识点" prop="target_code" min-width="130" show-overflow-tooltip />
-    <el-table-column label="方向解释" min-width="160" show-overflow-tooltip>
+    <el-table-column label="目标" prop="target_code" min-width="110" show-overflow-tooltip />
+    <el-table-column label="描述" min-width="140" show-overflow-tooltip>
       <template #default="{ row }">
         <span class="rel-desc">{{ row.description || '—' }}</span>
       </template>
     </el-table-column>
-    <el-table-column label="置信度" width="130">
+    <el-table-column label="置信度" width="68" align="center">
       <template #default="{ row }">
-        <ConfidenceBar :value="row.confidence" />
+        <span :class="['conf', confClass(row.confidence)]">{{ (row.confidence * 100).toFixed(0) }}%</span>
       </template>
     </el-table-column>
-    <el-table-column label="证据" width="68">
+    <el-table-column label="证据" width="50" align="center">
       <template #default="{ row }">
-        <el-tag
-          :type="evidenceCount(row.id) > 0 ? 'success' : 'warning'"
-          size="small"
-          effect="plain"
-        >
-          {{ evidenceCount(row.id) || '无' }}
-        </el-tag>
+        <span :class="['ev-count', evidenceCount(row.id) > 0 ? 'ev-yes' : 'ev-no']">
+          {{ evidenceCount(row.id) || '—' }}
+        </span>
       </template>
     </el-table-column>
-    <el-table-column label="状态" width="96">
+    <el-table-column label="原文引用" min-width="240" show-overflow-tooltip>
       <template #default="{ row }">
-        <StatusTag :status="row.status as RelationStatus" />
+        <div v-if="firstEvidence(row.id)" class="ev-quote" @click="emitViewEvidence(row as RelationOut)">
+          <span class="ev-quote__loc">{{ firstEvidenceLocation(row.id) }}</span>
+          <span class="ev-quote__text">{{ firstEvidence(row.id) }}</span>
+        </div>
+        <span v-else class="muted">—</span>
       </template>
     </el-table-column>
-    <el-table-column label="操作" width="180" fixed="right">
+    <el-table-column label="状态" width="80">
+      <template #default="{ row }">
+        <span :class="['status-tag', `status-${row.status}`]">{{ statusText(row.status) }}</span>
+      </template>
+    </el-table-column>
+    <el-table-column label="操作" width="150" fixed="right">
       <template #default="{ row }">
         <div class="row-actions">
-          <el-tooltip content="查看证据" placement="top">
-            <el-button link type="primary" :icon="View" size="small" @click="viewEvidence(row)" />
-          </el-tooltip>
-          <el-tooltip content="反转方向" placement="top">
-            <el-button link type="primary" :icon="Refresh" size="small" @click="reverseRow(row)" />
-          </el-tooltip>
-          <el-tooltip content="编辑" placement="top">
-            <el-button link type="primary" :icon="EditPen" size="small" @click="editRow(row)" />
-          </el-tooltip>
-          <el-tooltip content="通过" placement="top">
-            <el-button
-              link
-              type="success"
-              :icon="Check"
-              size="small"
-              :disabled="row.status === 'approved'"
-              @click="approveRow(row)"
-            />
-          </el-tooltip>
-          <el-tooltip content="驳回" placement="top">
-            <el-button
-              link
-              type="danger"
-              :icon="Close"
-              size="small"
-              :disabled="row.status === 'rejected'"
-              @click="rejectRow(row)"
-            />
-          </el-tooltip>
+          <el-button link type="primary" :icon="View" size="small" @click="viewEvidence(row)" title="查看证据" />
+          <el-button link type="primary" :icon="Refresh" size="small" @click="reverseRow(row)" title="反转方向" />
+          <el-button link type="primary" :icon="EditPen" size="small" @click="editRow(row)" title="编辑" />
+          <el-button link type="success" :icon="Check" size="small" :disabled="row.status === 'approved'" @click="approveRow(row)" title="通过" />
+          <el-button link type="danger" :icon="Close" size="small" :disabled="row.status === 'rejected'" @click="rejectRow(row)" title="驳回" />
         </div>
       </template>
     </el-table-column>
@@ -154,7 +161,6 @@ function evidenceCount(id: number) {
 <style scoped lang="scss">
 @use "../styles/variables.scss" as *;
 
-
 .relation-pill {
   display: inline-flex;
   align-items: center;
@@ -163,7 +169,7 @@ function evidenceCount(id: number) {
   color: $color-primary;
   background: $color-primary-soft;
   border-radius: $radius-pill;
-  padding: 2px 10px;
+  padding: 1px 8px;
   font-size: 12px;
 
   &__arrow {
@@ -174,8 +180,54 @@ function evidenceCount(id: number) {
 
 .rel-desc {
   color: $color-text-regular;
-  font-size: $font-size-body;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.conf {
+  font-weight: 600;
+  &-high { color: $color-success; }
+  &-mid { color: $color-warning; }
+  &-low { color: $color-text-secondary; }
+}
+
+.ev-count {
+  font-weight: 500;
+  &.ev-yes { color: $color-success; }
+  &.ev-no { color: $color-text-placeholder; }
+}
+
+.ev-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  padding: 2px 0;
+
+  &__loc {
+    font-size: 11px;
+    color: $color-primary;
+    font-weight: 500;
+  }
+  &__text {
+    font-size: 12px;
+    color: $color-text-regular;
+    line-height: 1.4;
+    font-style: italic;
+  }
+  &:hover {
+    .ev-quote__text { color: $color-primary; text-decoration: underline; }
+  }
+}
+
+.status-tag {
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  &.status-pending { color: $color-warning; background: rgba($color-warning, 0.1); }
+  &.status-approved { color: $color-success; background: rgba($color-success, 0.1); }
+  &.status-rejected { color: $color-text-secondary; background: rgba($color-text-secondary, 0.1); }
+  &.status-modified { color: $color-primary; background: rgba($color-primary, 0.1); }
 }
 
 .row-actions {

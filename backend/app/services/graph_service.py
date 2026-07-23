@@ -137,6 +137,8 @@ def list_kps(
     version_id: Optional[int] = None,
     status: Optional[str] = None,
     keyword: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
 ) -> List[KnowledgePoint]:
     stmt = select(KnowledgePoint).where(KnowledgePoint.course_id == course_id, KnowledgePoint.is_deleted == False)
     if version_id:
@@ -145,7 +147,12 @@ def list_kps(
         stmt = stmt.where(KnowledgePoint.status == status)
     if keyword:
         stmt = stmt.where(KnowledgePoint.name.contains(keyword))
-    return db.execute(stmt.order_by(KnowledgePoint.id)).scalars().all()
+    stmt = stmt.order_by(KnowledgePoint.id)
+    if offset:
+        stmt = stmt.offset(offset)
+    if limit:
+        stmt = stmt.limit(limit)
+    return db.execute(stmt).scalars().all()
 
 
 def create_kp(db: Session, user: User, course: Course, payload: KnowledgePointCreate) -> KnowledgePoint:
@@ -311,13 +318,25 @@ def batch_approve_kps(db: Session, user: User, ids: List[int]) -> int:
     return count
 
 
-def list_relations(db: Session, course_id: int, version_id: Optional[int] = None, status: Optional[str] = None) -> List[KnowledgeRelation]:
+def list_relations(
+    db: Session,
+    course_id: int,
+    version_id: Optional[int] = None,
+    status: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
+) -> List[KnowledgeRelation]:
     stmt = select(KnowledgeRelation).where(KnowledgeRelation.course_id == course_id, KnowledgeRelation.is_deleted == False)
     if version_id:
         stmt = stmt.where(KnowledgeRelation.version_id == version_id)
     if status:
         stmt = stmt.where(KnowledgeRelation.status == status)
-    return db.execute(stmt.order_by(KnowledgeRelation.id)).scalars().all()
+    stmt = stmt.order_by(KnowledgeRelation.id)
+    if offset:
+        stmt = stmt.offset(offset)
+    if limit:
+        stmt = stmt.limit(limit)
+    return db.execute(stmt).scalars().all()
 
 
 def _entity_code(db: Session, entity_type: str, entity_id: int, course: Course) -> str:

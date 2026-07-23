@@ -42,8 +42,17 @@ const stages = [
 
 const currentStageIndex = computed(() => {
   if (!summary.value) return 0
+  const s = summary.value
+  // 没有文档 → 第 0 步（还没解析）
+  if (!s.document_count) return 0
+  // 有文档但没抽出知识点 → 第 1 步（解析完）
+  if (!s.knowledge_point_count) return 1
+  // 有知识点但没建关系 → 第 2 步（抽取完）
+  if (!s.relation_count) return 2
+  // 有关系但有 high issue → 还在等审核
   if (qualityIssues.value.some((i) => i.severity === 'high')) return 3
-  return 2
+  // 全跑完 → 发布阶段
+  return 4
 })
 
 function go(path: string) {

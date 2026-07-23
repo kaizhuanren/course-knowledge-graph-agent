@@ -28,6 +28,7 @@ class ChatResult:
     content: str
     prompt_tokens: Optional[int]
     completion_tokens: Optional[int]
+    tool_calls: Optional[list] = None
 
 
 def _database_config(db: Session, capability: str, config_id: Optional[int]) -> Optional[LLMConfig]:
@@ -137,21 +138,30 @@ class OpenAICompatibleClient:
         course_id: Optional[int] = None,
         task_id: Optional[int] = None,
         module_name: str = "chat",
+        tools: Optional[list] = None,
+        tool_choice: Optional[Any] = None,
     ) -> ChatResult:
         started_at = perf_counter()
         try:
-            response = await self.client.chat.completions.create(
+            kwargs = dict(
                 model=self.config.model_name,
                 messages=list(messages),
                 temperature=self.config.temperature,
                 max_tokens=self.config.max_tokens,
             )
+            if tools:
+                kwargs["tools"] = tools
+            if tool_choice is not None:
+                kwargs["tool_choice"] = tool_choice
+            response = await self.client.chat.completions.create(**kwargs)
             choice = response.choices[0]
             usage = response.usage
+            msg = choice.message
             result = ChatResult(
-                content=choice.message.content or "",
+                content=msg.content or "",
                 prompt_tokens=getattr(usage, "prompt_tokens", None),
                 completion_tokens=getattr(usage, "completion_tokens", None),
+                tool_calls=getattr(msg, "tool_calls", None) or None,
             )
             _record_call(
                 db,

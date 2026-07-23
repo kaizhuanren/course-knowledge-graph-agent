@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
+import GraphTree from '@/components/GraphTree.vue'
 import GraphCanvas from '@/components/GraphCanvas.vue'
 import EvidenceDrawer from '@/components/EvidenceDrawer.vue'
 import ConfidenceBar from '@/components/ConfidenceBar.vue'
@@ -23,6 +24,7 @@ const relationTypes = ref<string[]>([])
 const selectedNode = ref<GraphNode | null>(null)
 const drawerVisible = ref(false)
 const drawerEvidence = ref<EvidenceOut[]>([])
+const viewMode = ref<'tree' | 'graph'>('graph')
 
 async function load() {
   await Promise.all([
@@ -33,22 +35,6 @@ async function load() {
 
 onMounted(load)
 watch(courseId, load)
-
-const filteredEdges = computed(() => {
-  if (!graphStore.graph) return []
-  const types = new Set(relationTypes.value)
-  return types.size ? graphStore.graph.edges.filter((e) => types.has(e.type)) : graphStore.graph.edges
-})
-
-const matchedNodeIds = computed(() => {
-  if (!keyword.value || !graphStore.graph) return null
-  const kw = keyword.value.toLowerCase()
-  const set = new Set<string>()
-  for (const n of graphStore.graph.nodes) {
-    if (n.label.toLowerCase().includes(kw)) set.add(n.id)
-  }
-  return set
-})
 
 async function selectNode(node: GraphNode) {
   selectedNode.value = node
@@ -62,13 +48,24 @@ async function selectNode(node: GraphNode) {
 <template>
   <div class="graph-page">
     <section class="section graph-filters">
+      <el-radio-group v-model="viewMode" class="view-switch">
+        <el-radio-button value="graph">关系图谱</el-radio-button>
+        <el-radio-button value="tree">树状视图</el-radio-button>
+      </el-radio-group>
       <el-input
         v-model="keyword"
-        placeholder="搜索知识点居中定位"
+        placeholder="搜索知识点"
         :prefix-icon="Search"
         clearable
         style="width: 240px"
       />
+      <el-select v-model="statusFilter" multiple collapse-tags collapse-tags-tooltip
+        placeholder="状态" style="width: 180px" clearable>
+        <el-option label="待审核" value="pending" />
+        <el-option label="已通过" value="approved" />
+        <el-option label="已驳回" value="rejected" />
+        <el-option label="已修改" value="modified" />
+      </el-select>
       <el-checkbox-group v-model="relationTypes">
         <el-checkbox v-for="(label, key) in RELATION_LABEL" :key="key" :value="key">
           {{ label }}
@@ -78,15 +75,19 @@ async function selectNode(node: GraphNode) {
 
     <section class="section graph-canvas-wrap">
       <GraphCanvas
-        :nodes="
-          (graphStore.graph?.nodes || []).filter((n) => {
-            const matchStatus = !statusFilter.length || statusFilter.includes(n.status)
-            const matchKw = !matchedNodeIds || matchedNodeIds.has(n.id) || !keyword
-            return matchStatus && matchKw
-          })
-        "
-        :edges="filteredEdges"
+        v-if="viewMode === 'graph'"
+        :nodes="graphStore.graph?.nodes || []"
+        :edges="graphStore.graph?.edges || []"
         :relation-types="relationTypes"
+        @select-node="selectNode"
+      />
+      <GraphTree
+        v-else
+        :nodes="graphStore.graph?.nodes || []"
+        :edges="(graphStore.graph?.edges || []) as any"
+        :status-filter="statusFilter"
+        :relation-types="relationTypes"
+        :keyword="keyword"
         @select-node="selectNode"
       />
     </section>
@@ -126,8 +127,12 @@ async function selectNode(node: GraphNode) {
   flex-wrap: wrap;
 }
 
+.view-switch {
+  margin-right: 4px;
+}
+
 .graph-canvas-wrap {
-  height: calc(100vh - 320px);
+  height: calc(100vh - 360px);
   min-height: 520px;
 }
 

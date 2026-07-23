@@ -252,7 +252,7 @@ export interface ChapterOut {
   updated_at: string
 }
 
-export type KpStatus = 'pending' | 'approved' | 'rejected' | 'modified'
+export type KpStatus = 'pending' | 'approved' | 'rejected' | 'modified' | 'merged'
 export type Importance = 'low' | 'medium' | 'high'
 
 export interface KnowledgePointOut {

@@ -4,6 +4,7 @@ from typing import AsyncGenerator, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from jose import JWTError, jwt
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_course_access
@@ -36,6 +37,23 @@ async def create_task(payload: KGBuildRequest, db: Session = Depends(get_db), cu
 def get_task(task_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     task = get_task_or_404(db, task_id)
     require_course_access(task.course_id, db, current_user)
+    return task
+
+
+@router.get("/courses/{course_id}/latest", response_model=Optional[BuildTaskOut])
+def latest_task(
+    course_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_course_access(course_id, db, current_user)
+    from app.db.models import BuildTask
+    task = db.execute(
+        select(BuildTask)
+        .where(BuildTask.course_id == course_id)
+        .order_by(BuildTask.id.desc())
+        .limit(1)
+    ).scalar_one_or_none()
     return task
 
 

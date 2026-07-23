@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import agent_configs, agents, auth, chat, courses, dashboard, documents, exports, graph, kg_build, llm_configs, logs, users
+from app.api.v1.endpoints import agent_configs, agents, auth, chat, courses, dashboard, documents, exports, graph, kg_build, llm_configs, logs, teacher_agent, users
 
 
 api_router = APIRouter()
@@ -17,3 +17,4 @@ api_router.include_router(kg_build.router, prefix="/agent/kg-build", tags=["kg-b
 api_router.include_router(graph.router, tags=["graph"])
 api_router.include_router(exports.router, tags=["exports"])
 api_router.include_router(logs.router, tags=["logs"])
+api_router.include_router(teacher_agent.router, prefix="/agent/teacher", tags=["teacher-agent"])

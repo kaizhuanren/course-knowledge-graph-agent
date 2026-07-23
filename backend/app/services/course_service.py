@@ -102,15 +102,39 @@ def delete_course(db: Session, user: User, course: Course) -> None:
 def course_summary(db: Session, course: Course):
     document_count = db.scalar(select(func.count(Document.id)).where(Document.course_id == course.id)) or 0
     chunk_count = db.scalar(select(func.count(DocumentChunk.id)).where(DocumentChunk.course_id == course.id)) or 0
-    kp_count = db.scalar(select(func.count(KnowledgePoint.id)).where(KnowledgePoint.course_id == course.id, KnowledgePoint.is_deleted == False)) or 0
-    rel_count = db.scalar(select(func.count(KnowledgeRelation.id)).where(KnowledgeRelation.course_id == course.id, KnowledgeRelation.is_deleted == False)) or 0
-    pending = db.scalar(
-        select(func.count(KnowledgePoint.id)).where(
-            KnowledgePoint.course_id == course.id,
-            KnowledgePoint.status == "pending",
-            KnowledgePoint.is_deleted == False,
-        )
-    ) or 0
+    # 默认只看最新 draft / waiting_review 版本（与 /graph 行为一致）
+    latest_version = db.execute(
+        select(GraphVersion).where(
+            GraphVersion.course_id == course.id,
+            GraphVersion.status.in_(["draft", "waiting_review"]),
+        ).order_by(GraphVersion.id.desc()).limit(1)
+    ).scalars().first()
+    version_filter_ids = [latest_version.id] if latest_version else []
+    if version_filter_ids:
+        kp_count = db.scalar(
+            select(func.count(KnowledgePoint.id)).where(
+                KnowledgePoint.course_id == course.id,
+                KnowledgePoint.version_id.in_(version_filter_ids),
+                KnowledgePoint.is_deleted == False,
+            )
+        ) or 0
+        rel_count = db.scalar(
+            select(func.count(KnowledgeRelation.id)).where(
+                KnowledgeRelation.course_id == course.id,
+                KnowledgeRelation.version_id.in_(version_filter_ids),
+                KnowledgeRelation.is_deleted == False,
+            )
+        ) or 0
+        pending = db.scalar(
+            select(func.count(KnowledgePoint.id)).where(
+                KnowledgePoint.course_id == course.id,
+                KnowledgePoint.version_id.in_(version_filter_ids),
+                KnowledgePoint.status == "pending",
+                KnowledgePoint.is_deleted == False,
+            )
+        ) or 0
+    else:
+        kp_count = rel_count = pending = 0
     return {
         "course": course,
         "document_count": document_count,
@@ -118,4 +142,5 @@ def course_summary(db: Session, course: Course):
         "knowledge_point_count": kp_count,
         "relation_count": rel_count,
         "pending_review_count": pending,
+        "current_version_id": latest_version.id if latest_version else None,
     }

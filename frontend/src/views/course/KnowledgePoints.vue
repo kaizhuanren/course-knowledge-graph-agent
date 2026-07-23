@@ -2,9 +2,10 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, MagicStick, CopyDocument } from '@element-plus/icons-vue'
+import { Search, MagicStick, CopyDocument, ChatLineRound } from '@element-plus/icons-vue'
 import KnowledgePointTable from '@/components/KnowledgePointTable.vue'
 import EvidenceDrawer from '@/components/EvidenceDrawer.vue'
+import TeacherAgent from '@/components/TeacherAgent.vue'
 import { useGraphStore } from '@/stores/graph'
 import { useDocumentStore } from '@/stores/document'
 import * as graphApi from '@/api/graph'
@@ -18,6 +19,12 @@ const docStore = useDocumentStore()
 const keyword = ref('')
 const status = ref('')
 const confidenceMin = ref(0)
+// 置信度分组：auto=自动通过 (status=approved) / recommend=建议复核 (pending, conf>=0.6) / required=强制复核 (pending, conf<0.6)
+type ConfidenceGroup = 'auto' | 'recommend' | 'required' | 'all' | 'merged'
+const confidenceGroup = ref<ConfidenceGroup>('all')
+
+const LOW_CONF_THRESHOLD = 0.6
+
 const selection = ref<KnowledgePointOut[]>([])
 
 const drawerVisible = ref(false)
@@ -44,6 +51,11 @@ const duplicateLoading = ref(false)
 const duplicateCandidates = ref<DuplicateCandidate[]>([])
 
 const evidenceMap = ref<Record<number, EvidenceOut[]>>({})
+const agentDrawerVisible = ref(false)
+async function onAgentGraphChanged() {
+  await reload()
+  ElMessage.success('图谱已更新')
+}
 const chapterMap = computed<Record<number, string>>(() => {
   const map: Record<number, string> = {}
   for (const ch of graphStore.chapters) map[ch.id] = ch.title
@@ -55,6 +67,19 @@ async function reload() {
     status: status.value || undefined,
     keyword: keyword.value || undefined,
   })
+  // 只为前 30 条 KP 加载证据（其余显示"—"，需要时再点开抽屉）
+  const list = graphStore.knowledgePoints
+  const toLoad = list.filter((k) => !evidenceMap.value[k.id]).slice(0, 30)
+  await Promise.all(
+    toLoad.map(async (k) => {
+      try {
+        const ev = await graphApi.getKnowledgePointEvidence(k.id)
+        evidenceMap.value[k.id] = ev
+      } catch {
+        evidenceMap.value[k.id] = []
+      }
+    }),
+  )
 }
 
 onMounted(async () => {
@@ -69,11 +94,35 @@ onMounted(async () => {
 watch([status, keyword], () => reload())
 
 function filterByConfidence(list: KnowledgePointOut[]) {
-  if (!confidenceMin.value) return list
-  return list.filter((k) => k.confidence >= confidenceMin.value)
+  let result = list
+  if (confidenceMin.value) {
+    result = result.filter((k) => k.confidence >= confidenceMin.value)
+  }
+  if (confidenceGroup.value === 'auto') {
+    result = result.filter((k) => k.status === 'approved')
+  } else if (confidenceGroup.value === 'recommend') {
+    result = result.filter((k) => k.status === 'pending' && k.confidence >= LOW_CONF_THRESHOLD)
+  } else if (confidenceGroup.value === 'required') {
+    result = result.filter((k) => k.status === 'pending' && k.confidence < LOW_CONF_THRESHOLD)
+  } else if (confidenceGroup.value === 'merged') {
+    result = result.filter((k) => k.status === 'merged')
+  }
+  return result
 }
 
 const filteredList = computed(() => filterByConfidence(graphStore.knowledgePoints))
+
+// 各分组统计
+const groupStats = computed(() => {
+  const list = graphStore.knowledgePoints
+  return {
+    auto: list.filter((k) => k.status === 'approved').length,
+    recommend: list.filter((k) => k.status === 'pending' && k.confidence >= LOW_CONF_THRESHOLD).length,
+    required: list.filter((k) => k.status === 'pending' && k.confidence < LOW_CONF_THRESHOLD).length,
+    merged: list.filter((k) => k.status === 'merged').length,
+    rejected: list.filter((k) => k.status === 'rejected').length,
+  }
+})
 
 function onSelection(rows: KnowledgePointOut[]) {
   selection.value = rows
@@ -212,6 +261,29 @@ async function batchApprove() {
           批量通过高置信度
         </el-button>
         <el-button :icon="CopyDocument" @click="openDuplicates">疑似重复</el-button>
+        <el-button :icon="ChatLineRound" type="primary" @click="agentDrawerVisible = true">
+          AI 调整助手
+        </el-button>
+      </div>
+
+      <div class="confidence-tabs">
+        <button
+          v-for="tab in [
+            { key: 'all', label: '全部', tone: 'neutral', count: graphStore.knowledgePoints.length },
+            { key: 'auto', label: '已自动通过', tone: 'success', count: groupStats.auto, hint: '≥ 阈值自动过' },
+            { key: 'recommend', label: '建议复核', tone: 'warning', count: groupStats.recommend, hint: `≥ ${(LOW_CONF_THRESHOLD*100).toFixed(0)}% 但 < 阈值` },
+            { key: 'required', label: '强制复核', tone: 'danger', count: groupStats.required, hint: `< ${(LOW_CONF_THRESHOLD*100).toFixed(0)}% 必看` },
+            { key: 'merged', label: '已合并', tone: 'merged', count: groupStats.merged, hint: 'LLM 去重合并掉' },
+          ]"
+          :key="tab.key"
+          class="confidence-tab"
+          :class="[`is-${tab.tone}`, { 'is-active': confidenceGroup === tab.key }]"
+          @click="confidenceGroup = tab.key as ConfidenceGroup"
+        >
+          <span class="confidence-tab__label">{{ tab.label }}</span>
+          <span class="confidence-tab__count">{{ tab.count }}</span>
+          <span v-if="tab.hint" class="confidence-tab__hint">{{ tab.hint }}</span>
+        </button>
       </div>
 
       <div class="kp-table">
@@ -306,11 +378,93 @@ async function batchApprove() {
       </el-table>
       <el-empty v-if="!duplicateLoading && !duplicateCandidates.length" description="未发现疑似重复知识点" />
     </el-dialog>
+
+    <el-drawer
+      v-model="agentDrawerVisible"
+      title="AI 调整助手"
+      direction="rtl"
+      size="640px"
+      :destroy-on-close="false"
+    >
+      <template #header>
+        <div class="agent-drawer-header">
+          <el-icon><ChatLineRound /></el-icon>
+          <span>AI 调整助手</span>
+          <el-tag size="small" type="info">自然语言调整图谱</el-tag>
+        </div>
+      </template>
+      <TeacherAgent
+        :course-id="courseId"
+        @graph-changed="onAgentGraphChanged"
+      />
+    </el-drawer>
   </div>
 </template>
 
 <style scoped lang="scss">
 @use "../../styles/variables.scss" as *;
+
+.confidence-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.confidence-tab {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: $radius-md;
+  border: 1px solid $color-border-light;
+  background: $color-bg-surface;
+  color: $color-text-secondary;
+  cursor: pointer;
+  transition: all $motion-fast $ease-standard;
+  font-size: 13px;
+
+  &:hover {
+    border-color: $color-primary;
+    color: $color-text-primary;
+  }
+
+  &.is-active {
+    border-color: $color-primary;
+    background: $color-primary-soft;
+    color: $color-primary;
+  }
+
+  &.is-success.is-active {
+    border-color: $color-success;
+    background: rgba($color-success, 0.1);
+    color: $color-success;
+  }
+  &.is-warning.is-active {
+    border-color: $color-warning;
+    background: rgba($color-warning, 0.1);
+    color: $color-warning;
+  }
+  &.is-danger.is-active {
+    border-color: $color-danger;
+    background: rgba($color-danger, 0.1);
+    color: $color-danger;
+  }
+  &.is-merged.is-active {
+    border-color: $color-text-placeholder;
+    background: rgba($color-text-placeholder, 0.08);
+    color: $color-text-secondary;
+  }
+
+  &__count {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  &__hint {
+    font-size: 11px;
+    color: $color-text-placeholder;
+  }
+}
 
 
 .filter-row {
@@ -341,5 +495,12 @@ async function batchApprove() {
 
 .kp-table {
   min-height: 480px;
+}
+
+.agent-drawer-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
 }
 </style>

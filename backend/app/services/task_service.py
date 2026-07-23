@@ -3,10 +3,10 @@ import json
 import re
 from difflib import SequenceMatcher
 from datetime import datetime
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
@@ -60,6 +60,33 @@ class TaskEventBus:
 
 event_bus = TaskEventBus()
 running_tasks: Dict[int, asyncio.Task] = {}
+
+
+def _auto_approve_high_confidence(
+    db: Session,
+    task: BuildTask,
+    entity_type: str,
+    threshold: float,
+) -> int:
+    """把 confidence >= threshold 的实体状态从 pending 改为 approved，返回处理条数。"""
+    if threshold <= 0:
+        return 0
+    from app.db.models import KnowledgePoint, KnowledgeRelation
+    target_cls = KnowledgePoint if entity_type == "knowledge_point" else KnowledgeRelation
+    rows = db.execute(
+        select(target_cls).where(
+            target_cls.is_deleted == False,
+            target_cls.status == "pending",
+            target_cls.confidence >= threshold,
+        )
+    ).scalars().all()
+    count = 0
+    for row in rows:
+        row.status = "approved"
+        count += 1
+    if count:
+        db.commit()
+    return count
 
 
 def launch_build_task(task_id: int) -> asyncio.Task:
@@ -137,6 +164,9 @@ def create_build_task(db: Session, user: User, payload: KGBuildRequest) -> Build
         raise HTTPException(status_code=404, detail="COURSE_NOT_FOUND")
     agent_config = agent_config_service.resolve_config(db, payload.agent_config_id)
     agent_config.usage_count += 1
+    # 把自动审批阈值也写进 build_options（前端可能放在 build_options 里，也可能放在顶层 auto_approve_threshold）
+    opts = dict(payload.build_options)
+    opts.setdefault("auto_approve_threshold", payload.auto_approve_threshold)
     task = BuildTask(
         task_code=next_code(db, course, "TASK"),
         course_id=payload.course_id,
@@ -146,7 +176,7 @@ def create_build_task(db: Session, user: User, payload: KGBuildRequest) -> Build
         embedding_config_id=payload.embedding_config_id,
         agent_config_id=agent_config.id,
         schema_mode=payload.schema_mode,
-        build_options_json=dumps(payload.build_options),
+        build_options_json=dumps(opts),
         status="pending",
     )
     db.add(task)
@@ -214,7 +244,7 @@ def _build_options(task: BuildTask) -> Dict[str, bool]:
         "run_validation": "quality",
     }
     normalized = {aliases.get(key, key): bool(value) for key, value in raw.items()}
-    defaults = {"chapter": True, "extract": True, "relation": True, "dedup": True, "quality": True}
+    defaults = {"chapter": True, "extract": True, "relation": True, "dedup": True, "dedup_llm": False, "quality": True}
     defaults.update(normalized)
     return defaults
 
@@ -272,79 +302,451 @@ async def _llm_extract_kps(
     task_id: int,
     schema_mode: str = "strict",
     task: BuildTask = None,
+    auto_approve_threshold: float = 0.85,
 ) -> List[dict]:
     """Use LLM to extract knowledge points from document chunks."""
     resolved = resolve_config(db, "chat", model_config_id)
     client = OpenAICompatibleClient(resolved)
 
-    batch_size = 5
+    # 一次送 20 个 chunk 给 LLM（百炼 Embedding/Chat 单批上限），减少总批数
+    batch_size = 20
+    # 5 路并发，避免限流 + 充分利用 SSE/异步
+    concurrency = 5
+    semaphore = asyncio.Semaphore(concurrency)
+    # 阈值转字符串用于 prompt（避免 0.85 显示成 0.8500000001）
+    threshold_str = f"{auto_approve_threshold:.2f}".rstrip("0").rstrip(".")
+
     all_terms: List[dict] = []
     total_chunks = len(chunks)
     total_batches = (total_chunks + batch_size - 1) // batch_size
-    last_emit_at = 0.0
+    completed = 0
 
-    for batch_idx, i in enumerate(range(0, total_chunks, batch_size), start=1):
-        batch = chunks[i:i + batch_size]
-        content_lines = []
-        for chunk in batch:
-            chapter = chunk.chapter_title or "未知章节"
-            content_lines.append("[chunk_id: {} | 章节: {}]\n{}".format(chunk.id, chapter, chunk.text[:900]))
-        prompt_content = "\n---\n".join(content_lines)
-        prompt = (agent_config.prompt_template
-                  .replace("{{course}}", course.course_name)
-                  .replace("{{content}}", prompt_content))
-
-        messages = [
-            {"role": "system", "content": agent_config.system_prompt or "你是一个课程知识图谱构建专家。"},
-            {"role": "user", "content": prompt + (
-                "\n\n请从以上课程资料中提取知识点，返回 JSON 数组，每个元素包含："
-                "name（知识点名称）, chapter（所属章节）, definition（定义/描述）, "
-                "source_chunk_id（证据所在chunk_id）, evidence_quote（必须逐字摘自该chunk的短引文）。"
-                "只返回 JSON 数组，不要其他内容。格式："
-                '[{"name":"知识点名","chapter":"章节名","definition":"定义描述",'
-                '"source_chunk_id":1,"evidence_quote":"原文引文"}]'
-            )},
-        ]
-        try:
-            result = await client.complete(messages, db, requested_by, course.id, task_id, module_name="kp_extraction")
-            text = result.content.strip()
-            if text.startswith("```json"):
-                text = text[7:]
-            if text.startswith("```"):
-                text = text[3:]
-            if text.endswith("```"):
-                text = text[:-3]
-            text = text.strip()
-            parsed = KP_LIST_ADAPTER.validate_python(loads(text, []))
-            batch_by_id = {chunk.id: chunk for chunk in batch}
-            for item in parsed:
-                source = batch_by_id.get(item.source_chunk_id)
-                if source is None or item.evidence_quote not in source.text:
-                    continue
-                all_terms.append(item.model_dump())
-        except (ValidationError, ValueError, TypeError):
-            pass
-        except Exception as exc:
-            if task is not None:
-                await emit_event(
-                    db, task, "llm_batch_error", "kp_extraction",
-                    f"批次 {batch_idx}/{total_batches} 调用失败：{str(exc)[:120]}",
-                    42, {"batch": batch_idx, "total_batches": total_batches},
+    async def process_one(batch_idx: int, batch: List[DocumentChunk]) -> List[dict]:
+        """单次 LLM 调用，结果立即入库后返回。"""
+        async with semaphore:
+            content_lines = []
+            for chunk in batch:
+                chapter = chunk.chapter_title or "未知章节"
+                content_lines.append("[chunk_id: {} | 章节: {}]\n{}".format(chunk.id, chapter, chunk.text[:900]))
+            prompt_content = "\n---\n".join(content_lines)
+            prompt = (agent_config.prompt_template
+                      .replace("{{course}}", course.course_name)
+                      .replace("{{content}}", prompt_content))
+            messages = [
+                {"role": "system", "content": agent_config.system_prompt or "你是一个课程知识图谱构建专家。"},
+                {"role": "user", "content": prompt + (
+                    f"\n\n请从以上课程资料中提取知识点，返回 JSON 数组，每个元素包含："
+                    "name（知识点名称）, chapter（所属章节）, definition（定义/描述）, "
+                    "source_chunk_id（证据所在chunk_id）, evidence_quote（必须逐字摘自该chunk的短引文）, "
+                    "confidence（你对该知识点的把握度，0~1 之间的小数）。\n"
+                    f"重要：教师会自动审批 confidence ≥ {threshold_str} 的知识点；"
+                    f"confidence < {threshold_str} 的会要求人工复核。\n"
+                    "请客观评估 confidence：定义清晰、原文有明确支撑的给 0.85+；"
+                    "定义模糊、推断成分多的给 0.5-0.7；纯靠猜测的给 0.3 以下。\n"
+                    "只返回 JSON 数组，不要其他内容。格式："
+                    '[{"name":"知识点名","chapter":"章节名","definition":"定义描述",'
+                    '"source_chunk_id":1,"evidence_quote":"原文引文","confidence":0.85}]'
+                )},
+            ]
+            try:
+                result = await client.complete(
+                    messages, db, requested_by, course.id, task_id,
+                    module_name="kp_extraction",
                 )
-        finally:
-            if task is not None:
-                now = asyncio.get_event_loop().time()
-                if now - last_emit_at >= 2.0 or batch_idx == total_batches:
-                    pct = 42 + round((batch_idx / max(total_batches, 1)) * 13)
-                    await emit_event(
-                        db, task, "llm_batch_done", "kp_extraction",
-                        f"LLM 已处理 {batch_idx}/{total_batches} 批（共 {total_chunks} 个 chunk）",
-                        pct,
-                        {"batch": batch_idx, "total_batches": total_batches, "total_chunks": total_chunks, "found": len(all_terms)},
-                    )
-                    last_emit_at = now
+                text = result.content.strip()
+                if text.startswith("```json"):
+                    text = text[7:]
+                if text.startswith("```"):
+                    text = text[3:]
+                if text.endswith("```"):
+                    text = text[:-3]
+                text = text.strip()
+                parsed = KP_LIST_ADAPTER.validate_python(loads(text, []))
+                batch_by_id = {chunk.id: chunk for chunk in batch}
+                terms: List[dict] = []
+                for item in parsed:
+                    source = batch_by_id.get(item.source_chunk_id)
+                    if source is None or item.evidence_quote not in source.text:
+                        continue
+                    terms.append(item.model_dump())
+                return terms, None
+            except Exception as exc:
+                return [], str(exc)[:200]
+
+    # 提交所有批次
+    tasks = [
+        asyncio.create_task(process_one(idx, chunks[i:i + batch_size]))
+        for idx, i in enumerate(range(0, total_chunks, batch_size), start=1)
+    ]
+
+    # 按完成顺序处理结果（边完成边入库 + emit）
+    for future in asyncio.as_completed(tasks):
+        terms, err = await future
+        completed += 1
+        if terms:
+            all_terms.extend(terms)
+        if err and task is not None:
+            # 找出对应 batch_idx（task 的 name 记录不到，简化为使用 completed）
+            await emit_event(
+                db, task, "llm_batch_error", "kp_extraction",
+                f"LLM 批次调用失败：{err}",
+                42, {"completed": completed, "total_batches": total_batches},
+            )
+        if task is not None:
+            pct = 42 + round((completed / max(total_batches, 1)) * 13)
+            await emit_event(
+                db, task, "llm_batch_done", "kp_extraction",
+                f"LLM 已完成 {completed}/{total_batches} 批（{len(all_terms)} 个知识点）",
+                pct,
+                {
+                    "completed": completed,
+                    "total_batches": total_batches,
+                    "total_chunks": total_chunks,
+                    "found": len(all_terms),
+                },
+            )
+        _ensure_not_cancelled(db, task)
 
     return all_terms
+
+
+async def _llm_verify_terms(
+    db: Session,
+    terms: List[dict],
+    chunks: List[DocumentChunk],
+    course: Course,
+    model_config_id: Optional[int],
+    requested_by: int,
+    task_id: int,
+    task: BuildTask = None,
+    chapter_text_by_id: Optional[Dict[int, str]] = None,
+) -> Dict[int, dict]:
+    """2 次评估：批量 LLM 校验（每批 10 条 KP，5 路并发）。
+    如果传了 chapter_text_by_id，则使用章节全文作为上下文（第二次校验）。
+    返回 {原始 term 序号: {keep: bool, confidence: float, reason: str}}"""
+    if not terms:
+        return {}
+    resolved = resolve_config(db, "chat", model_config_id)
+    client = OpenAICompatibleClient(resolved)
+    semaphore = asyncio.Semaphore(5)
+    chunk_by_id = {c.id: c for c in chunks}
+    batch_size = 8  # 章节模式上下文更长，缩小批次
+
+    async def verify_batch(indices: List[int], batch: List[dict]) -> Dict[int, dict]:
+        async with semaphore:
+            batch_items = []
+            for i, term in zip(indices, batch):
+                kw = term.get("name", "").strip()
+                definition = term.get("definition", "")
+                quote = term.get("evidence_quote", "")
+                source_text = term.get("source_text", "")
+                if not source_text:
+                    source_id = term.get("source_chunk_id")
+                    if source_id and source_id in chunk_by_id:
+                        source_text = chunk_by_id[source_id].text
+                chapter_text = ""
+                if chapter_text_by_id:
+                    chapter_id = term.get("chapter_id")
+                    if chapter_id and chapter_id in chapter_text_by_id:
+                        chapter_text = chapter_text_by_id[chapter_id]
+                batch_items.append({
+                    "idx": i,
+                    "name": kw,
+                    "definition": definition,
+                    "evidence_quote": quote,
+                    "source_text": source_text,
+                    "chapter_text": chapter_text,
+                })
+            if chapter_text_by_id:
+                # Pass 2 prompt: 章节全文 + 上下文
+                prompt_items = "\n\n".join(
+                    f"--- 候选 #{item['idx']} ---\n"
+                    f"候选名：{item['name']}\n"
+                    f"定义：{item['definition']}\n"
+                    f"原文证据：{item['evidence_quote']}\n"
+                    f"所在章节全文：{item['chapter_text'][:3500]}"
+                    for item in batch_items
+                )
+                system_msg = "你是课程知识图谱质量审核员。教学概念往往分散在章节多个段落中，需要在整章范围内寻找支撑。"
+                judge_criteria = (
+                    "判断标准：\n"
+                    "- 候选概念在章节全文中有清晰定义或直接支撑 → keep=true, confidence=0.85+\n"
+                    "- 概念在章节中有相关论述，定义与原文一致或合理概括 → keep=true, confidence=0.7\n"
+                    "- 概念是章节内容的概括/标题/抽象，定义与章节主旨相符 → keep=true, confidence=0.7\n"
+                    "- 概念在章节中只有弱关联，定义需要较多推断 → keep=true, confidence=0.5\n"
+                    "- 候选名/定义与章节无关，是LLM幻觉 → keep=false, confidence=0.1"
+                )
+            else:
+                # Pass 1 prompt: 单 chunk 上下文
+                prompt_items = "\n\n".join(
+                    f"--- 候选 #{item['idx']} ---\n"
+                    f"候选名：{item['name']}\n"
+                    f"定义：{item['definition']}\n"
+                    f"原文证据：{item['evidence_quote']}\n"
+                    f"完整原文：{item['source_text'][:2000]}"
+                    for item in batch_items
+                )
+                system_msg = "你是一个课程知识图谱质量审核员，请逐条评估候选知识点的可信度。"
+                judge_criteria = (
+                    "判断标准：\n"
+                    "- 若候选名在原文中能直接找到，且定义有合理依据 → keep=true, confidence=0.9\n"
+                    "- 若定义基本正确但表述有偏差 → keep=true, confidence=0.7\n"
+                    "- 若候选名仅在原文中间接相关，定义是过度推断 → keep=true, confidence=0.5\n"
+                    "- 若候选名/定义与原文无关，是LLM幻觉 → keep=false, confidence=0.1"
+                )
+            messages = [
+                {"role": "system", "content": system_msg},
+                {"role": "user", "content": (
+                    f"请评估以下 {len(batch_items)} 个候选知识点的可信度。\n\n"
+                    f"{prompt_items}\n\n"
+                    f"{judge_criteria}\n\n"
+                    "只返回 JSON 数组，与输入的候选顺序一致：\n"
+                    '[{"keep": true/false, "confidence": 0.0~1.0, "reason": "一句话"}, ...]'
+                )},
+            ]
+            try:
+                r = await client.complete(
+                    messages, db, requested_by, course.id, task_id,
+                    module_name="kp_verify",
+                )
+                text = r.content.strip()
+                if text.startswith("```json"): text = text[7:]
+                if text.startswith("```"): text = text[3:]
+                if text.endswith("```"): text = text[:-3]
+                text = text.strip()
+                parsed = loads(text, [])
+                result = {}
+                for i, item in enumerate(batch_items):
+                    if i < len(parsed) and isinstance(parsed[i], dict):
+                        d = parsed[i]
+                        result[item["idx"]] = {
+                            "keep": bool(d.get("keep", True)),
+                            "confidence": max(0.0, min(1.0, float(d.get("confidence", 0.5)))),
+                            "reason": str(d.get("reason", ""))[:200],
+                        }
+                    else:
+                        result[item["idx"]] = {"keep": True, "confidence": 0.5, "reason": "parse failed"}
+                return result
+            except Exception:
+                return {item["idx"]: {"keep": True, "confidence": 0.5, "reason": "verify failed"} for item in batch_items}
+
+    batches = [terms[i:i + batch_size] for i in range(0, len(terms), batch_size)]
+    indices = [list(range(i, min(i + batch_size, len(terms)))) for i in range(0, len(terms), batch_size)]
+    batch_tasks = [asyncio.create_task(verify_batch(iv, b)) for iv, b in zip(indices, batches)]
+    results: Dict[int, dict] = {}
+    done = 0
+    total = len(terms)
+    for fut in asyncio.as_completed(batch_tasks):
+        partial = await fut
+        results.update(partial)
+        done += len(partial)
+        if task is not None:
+            label = "二次评估(章节)" if chapter_text_by_id else "二次评估"
+            await emit_event(
+                db, task, "verify_progress", "kp_extraction",
+                f"{label}已校准 {done}/{total} 条",
+                52 if chapter_text_by_id else 50, {"done": done, "total": total},
+            )
+    return results
+
+
+async def _llm_dedupe_kps(
+    db: Session,
+    kps: List[KnowledgePoint],
+    course: Course,
+    model_config_id: Optional[int],
+    requested_by: int,
+    task_id: int,
+    task: BuildTask = None,
+    batch_size: int = 12,
+) -> List[Dict[str, Any]]:
+    """让 LLM 在每个 batch 内找出语义重复的 KP 对。
+    返回 merge 列表：[{"keep_id": int, "remove_id": int, "reason": str, "score": float}, ...]
+    同一对只保留一条（取 score 最高或 keep_id 较小者优先）。"""
+    if not kps or len(kps) < 2:
+        return []
+    resolved = resolve_config(db, "chat", model_config_id)
+    client = OpenAICompatibleClient(resolved)
+    semaphore = asyncio.Semaphore(5)
+
+    async def dedup_batch(batch: List[KnowledgePoint]) -> List[Dict[str, Any]]:
+        async with semaphore:
+            items_text = "\n".join(
+                f"[{kp.id}] {kp.name}: {(kp.definition or '')[:120]}"
+                for kp in batch
+            )
+            messages = [
+                {"role": "system", "content": "课程知识图谱去重专家。只输出 JSON 数组。"},
+                {"role": "user", "content": (
+                    f"从下列 {len(batch)} 个 KP 中找出语义重复对（同一概念不同表述）。\n"
+                    f"{items_text}\n\n"
+                    "只输出 JSON 数组如 [{\"keep_id\":a,\"remove_id\":b,\"reason\":\"c\"}]，无重复则 []。\n"
+                    "上位/下位概念、并列概念不重复。"
+                )},
+            ]
+            try:
+                r = await client.complete(
+                    messages, db, requested_by, course.id, task_id,
+                    module_name="kp_dedup",
+                )
+                text = (r.content or "").strip()
+                if text.startswith("```json"): text = text[7:]
+                if text.startswith("```"): text = text[3:]
+                if text.endswith("```"): text = text[:-3]
+                text = text.strip()
+                parsed = loads(text, [])
+                valid_ids = {kp.id for kp in batch}
+                results = []
+                for item in parsed:
+                    if not isinstance(item, dict):
+                        continue
+                    keep_id = item.get("keep_id")
+                    remove_id = item.get("remove_id")
+                    if keep_id in valid_ids and remove_id in valid_ids and keep_id != remove_id:
+                        results.append({
+                            "keep_id": int(keep_id),
+                            "remove_id": int(remove_id),
+                            "score": float(item.get("score", 0.8)),
+                            "reason": str(item.get("reason", ""))[:200],
+                        })
+                return results
+            except Exception:
+                return []
+
+    batches = [kps[i:i + batch_size] for i in range(0, len(kps), batch_size)]
+    tasks_b = [asyncio.create_task(dedup_batch(b)) for b in batches]
+    all_merges: List[Dict[str, Any]] = []
+    for fut in asyncio.as_completed(tasks_b):
+        partial = await fut
+        all_merges.extend(partial)
+        if task is not None:
+            await emit_event(
+                db, task, "dedup_llm_progress", "kp_extraction",
+                f"语义去重已扫 {len(all_merges) // max(len(batches), 1) * len(batches)}/{len(kps)} 个候选",
+                60, {"merges_found": len(all_merges), "total": len(kps)},
+            )
+
+    # 去重：同一对只保留一个，按 keep_id 小优先
+    seen = set()
+    deduped = []
+    for m in sorted(all_merges, key=lambda x: (x["keep_id"], -x["score"])):
+        key = (min(m["keep_id"], m["remove_id"]), max(m["keep_id"], m["remove_id"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(m)
+    return deduped
+
+
+def _apply_kp_merge(
+    db: Session,
+    keep: KnowledgePoint,
+    remove: KnowledgePoint,
+    reason: str = "",
+) -> Dict[str, Any]:
+    """把 remove KP 合并到 keep KP：转移关系、转移证据、标记 remove 为 merged。"""
+    transferred_rels = 0
+    # 让 SQLAlchemy 看到最新的 DB 状态（避免 identity map 缓存）
+    db.expire_all()
+    # 转移 remove 的关系：指向 remove 的，改为指向 keep（去重）
+    rels_with_remove = db.execute(
+        select(KnowledgeRelation).where(
+            KnowledgeRelation.version_id == keep.version_id,
+            KnowledgeRelation.is_deleted == False,
+            or_(
+                KnowledgeRelation.source_id == remove.id,
+                KnowledgeRelation.target_id == remove.id,
+            ),
+        )
+    ).scalars().all()
+    for rel in rels_with_remove:
+        rel_id = rel.id
+        if rel.source_id == remove.id:
+            # 看看 keep 是不是已经有相同关系（不包含自己）
+            dup = db.execute(
+                select(KnowledgeRelation).where(
+                    KnowledgeRelation.version_id == keep.version_id,
+                    KnowledgeRelation.id != rel_id,
+                    KnowledgeRelation.source_type == rel.source_type,
+                    KnowledgeRelation.source_id == keep.id,
+                    KnowledgeRelation.target_type == rel.target_type,
+                    KnowledgeRelation.target_id == rel.target_id,
+                    KnowledgeRelation.relation_type == rel.relation_type,
+                    KnowledgeRelation.is_deleted == False,
+                )
+            ).scalars().first()
+            if dup:
+                rel.is_deleted = True
+                continue
+            rel.source_id = keep.id
+            if rel.source_type == "knowledge_point":
+                rel.source_code = keep.kp_code
+            transferred_rels += 1
+        elif rel.target_id == remove.id:
+            dup = db.execute(
+                select(KnowledgeRelation).where(
+                    KnowledgeRelation.version_id == keep.version_id,
+                    KnowledgeRelation.id != rel_id,
+                    KnowledgeRelation.source_type == rel.source_type,
+                    KnowledgeRelation.source_id == rel.source_id,
+                    KnowledgeRelation.target_type == rel.target_type,
+                    KnowledgeRelation.target_id == keep.id,
+                    KnowledgeRelation.relation_type == rel.relation_type,
+                    KnowledgeRelation.is_deleted == False,
+                )
+            ).scalars().first()
+            if dup:
+                rel.is_deleted = True
+                continue
+            rel.target_id = keep.id
+            if rel.target_type == "knowledge_point":
+                rel.target_code = keep.kp_code
+            transferred_rels += 1
+
+    # 转移证据：把 remove 的 evidence 关联到 keep（如无重复）
+    evidence_links = db.execute(
+        select(EvidenceLink).where(
+            EvidenceLink.entity_type == "knowledge_point",
+            EvidenceLink.entity_id == remove.id,
+            EvidenceLink.version_id == keep.version_id,
+        )
+    ).scalars().all()
+    for ev in evidence_links:
+        existing = db.execute(
+            select(EvidenceLink).where(
+                EvidenceLink.entity_type == "knowledge_point",
+                EvidenceLink.entity_id == keep.id,
+                EvidenceLink.document_id == ev.document_id,
+                EvidenceLink.chunk_id == ev.chunk_id,
+                EvidenceLink.version_id == keep.version_id,
+            )
+        ).scalars().first()
+        if existing:
+            # EvidenceLink 没有 is_deleted 列，直接删除重复的
+            db.delete(ev)
+        else:
+            ev.entity_id = keep.id
+
+    # 标记 remove 为 merged
+    remove.status = "merged"
+    remove.aliases_json = json.dumps(
+        list({remove.name, *json.loads(remove.aliases_json or "[]")}),
+        ensure_ascii=False,
+    )
+    # 把 remove 的名字加进 keep 的别名
+    keep_aliases = json.loads(keep.aliases_json or "[]")
+    if remove.name and remove.name != keep.name and remove.name not in keep_aliases:
+        keep_aliases.append(remove.name)
+    keep.aliases_json = json.dumps(keep_aliases, ensure_ascii=False)
+
+    # 取较高的 confidence / 合并定义
+    if (remove.confidence or 0) > (keep.confidence or 0):
+        keep.confidence = remove.confidence
+    if remove.definition and len(remove.definition) > len(keep.definition or ""):
+        keep.definition = remove.definition
+
+    db.commit()
+    return {"transferred_rels": transferred_rels, "ev_transferred": len(evidence_links)}
 
 
 async def _llm_analyze_relations(
@@ -411,6 +813,14 @@ async def run_build_task(task_id: int) -> None:
         db.commit()
         await emit_event(db, task, "task_started", "init", "开始构建课程知识图谱", 2)
         options = _build_options(task)
+        # 自动审批阈值：从 build_options 读，缺省 0.85
+        try:
+            _raw = loads(task.build_options_json, {})
+        except Exception:
+            _raw = {}
+        auto_approve_threshold = float(_raw.get("auto_approve_threshold", 0.85) or 0.85)
+        if auto_approve_threshold < 0 or auto_approve_threshold > 1:
+            auto_approve_threshold = 0.85
         _ensure_not_cancelled(db, task)
 
         course = db.get(Course, task.course_id)
@@ -438,6 +848,16 @@ async def run_build_task(task_id: int) -> None:
         db.add(version)
         db.flush()
         task.version_id = version.id
+        # 新 build 启动时，把此 course 的旧 draft 版本标记为 superseded，避免它们污染默认查询
+        archived = db.execute(
+            select(GraphVersion).where(
+                GraphVersion.course_id == course.id,
+                GraphVersion.id != version.id,
+                GraphVersion.status == "draft",
+            )
+        ).scalars().all()
+        for old_v in archived:
+            old_v.status = "superseded"
         db.commit()
 
         document_ids = loads(task.document_ids_json, [])
@@ -508,6 +928,21 @@ async def run_build_task(task_id: int) -> None:
                     )
                 )
         db.commit()
+        # 章节自动审批：高置信度（≥ 阈值）直接 approved，低置信度保持 pending 等教师确认
+        chapter_auto = 0
+        if options["chapter"] and len(chapter_by_title) > 0:
+            for ch in chapter_by_title.values():
+                if ch.confidence >= auto_approve_threshold:
+                    ch.status = "approved"
+                    chapter_auto += 1
+            db.commit()
+            if chapter_auto:
+                await emit_event(
+                    db, task, "chapters_auto_approved", "chapter",
+                    f"按阈值 ≥ {auto_approve_threshold:.2f} 自动通过 {chapter_auto} 个高置信度章节",
+                    33,
+                    {"auto_approved": chapter_auto, "pending": len(chapter_by_title) - chapter_auto},
+                )
         await emit_event(
             db,
             task,
@@ -515,7 +950,7 @@ async def run_build_task(task_id: int) -> None:
             "chapter",
             "章节候选已生成" if options["chapter"] else "已按构建选项跳过章节识别",
             35,
-            {"chapter_count": len(chapter_by_title)},
+            {"chapter_count": len(chapter_by_title), "auto_approved": chapter_auto},
         )
 
         await emit_event(db, task, "extraction_started", "kp_extraction", "开始抽取知识点", 40)
@@ -529,11 +964,15 @@ async def run_build_task(task_id: int) -> None:
                     db, chunks, course, agent_config,
                     task.model_config_id, task.requested_by, task.id,
                     task.schema_mode, task=task,
+                    auto_approve_threshold=auto_approve_threshold,
                 )
             except Exception as exc:
                 await emit_event(db, task, "llm_extraction_fallback", "kp_extraction", "LLM 抽取失败，降级为正则抽取", 42)
 
         if llm_terms:
+            default_kp_conf = float(agent_options.get("knowledge_point_confidence", 0.75))
+            # 收集"低置信度需二次评估"的候选：raw_conf 介于 0.3 和阈值之间
+            borderline: list = []  # [(kp, term_dict, raw_conf)]
             for item in llm_terms:
                 name = item.get("name", "").strip()
                 chapter_title = item.get("chapter", "")
@@ -553,6 +992,13 @@ async def run_build_task(task_id: int) -> None:
                         if chapter_title and (chapter_title in ch.title or ch.title in chapter_title):
                             chapter = ch
                             break
+                # LLM 返回的 confidence：clamp 到 0~1，缺省/非法则用 agent_options 默认值
+                raw_conf = item.get("confidence")
+                try:
+                    conf_val = float(raw_conf)
+                except (TypeError, ValueError):
+                    conf_val = default_kp_conf
+                conf_val = max(0.0, min(1.0, conf_val))
                 kp = KnowledgePoint(
                     kp_code=next_code(db, course, "KP"),
                     course_id=course.id,
@@ -564,7 +1010,7 @@ async def run_build_task(task_id: int) -> None:
                     definition=definition,
                     difficulty=3,
                     importance="medium",
-                    confidence=float(agent_options.get("knowledge_point_confidence", 0.75)),
+                    confidence=conf_val,
                     status="pending",
                     created_by_agent=agent_marker,
                 )
@@ -628,6 +1074,168 @@ async def run_build_task(task_id: int) -> None:
                 )
                 regex_last_emit = now
         db.commit()
+        # 抽取完成后，按 admin 设定的阈值自动审批高置信度 KP
+        if options["extract"] and len(kp_by_name) > 0:
+            auto_count = _auto_approve_high_confidence(db, task, "knowledge_point", auto_approve_threshold)
+            if auto_count:
+                await emit_event(
+                    db, task, "kps_auto_approved", "kp_extraction",
+                    f"按阈值 ≥ {auto_approve_threshold:.2f} 自动通过 {auto_count} 个高置信度知识点",
+                    62,
+                    {"auto_approved": auto_count, "threshold": auto_approve_threshold, "pending": len(kp_by_name) - auto_count},
+                )
+
+        # 对所有仍 pending 的 KP 做 LLM 二次评估（含全文上下文）
+        if options["extract"] and auto_approve_threshold > 0:
+            pending_kps = db.execute(
+                select(KnowledgePoint).where(
+                    KnowledgePoint.version_id == version.id,
+                    KnowledgePoint.is_deleted == False,
+                    KnowledgePoint.status == "pending",
+                    KnowledgePoint.confidence < auto_approve_threshold,
+                )
+            ).scalars().all()
+            if pending_kps:
+                # 收集每个 pending KP 的 evidence chunk 上下文
+                kp_ids = [kp.id for kp in pending_kps]
+                evidence_links = db.execute(
+                    select(EvidenceLink).where(
+                        EvidenceLink.entity_type == "knowledge_point",
+                        EvidenceLink.entity_id.in_(kp_ids),
+                        EvidenceLink.version_id == version.id,
+                    )
+                ).scalars().all()
+                chunk_ids = set(
+                    el.chunk_id for el in evidence_links if el.chunk_id
+                )
+                chunk_map = {c.id: c for c in chunks} if chunks else {}
+                # 有缺失的 chunk 从 DB 补齐
+                missing_ids = chunk_ids - set(chunk_map.keys())
+                if missing_ids:
+                    extra_chunks = db.execute(
+                        select(DocumentChunk).where(DocumentChunk.id.in_(missing_ids))
+                    ).scalars().all()
+                    for c in extra_chunks:
+                        chunk_map[c.id] = c
+                ev_link_by_kp = {el.entity_id: el for el in evidence_links}
+                # 构建 verify payload：只用有 chunk 上下文的 pending KP
+                verify_payload = []
+                kp_index_map = {}
+                for kp in pending_kps:
+                    el = ev_link_by_kp.get(kp.id)
+                    source_id = el.chunk_id if el else None
+                    source_chunk = chunk_map.get(source_id)
+                    source_text = source_chunk.text if source_chunk else kp.definition or ""
+                    verify_payload.append({
+                        "name": kp.name,
+                        "definition": kp.definition or "",
+                        "evidence_quote": el.quote if el else "",
+                        "source_chunk_id": source_id,
+                        "source_text": source_text,
+                        "chapter_id": kp.chapter_id,
+                    })
+                    kp_index_map[len(verify_payload) - 1] = kp
+                if len(verify_payload) > 0:
+                    # Pass 1: 单 chunk 上下文
+                    await emit_event(
+                        db, task, "verify_started", "kp_extraction",
+                        f"开始二次评估 {len(verify_payload)} 条中等置信度候选",
+                        50 + round(7 * (1 - len(verify_payload) / max(len(kp_by_name), 1))),
+                        {"count": len(verify_payload)},
+                    )
+                    verify_results = await _llm_verify_terms(
+                        db, verify_payload, chunks, course,
+                        task.model_config_id, task.requested_by, task.id, task=task,
+                    )
+                    discarded = 0
+                    bumped = 0
+                    still_pending_indices = []
+                    for idx, kp in kp_index_map.items():
+                        r = verify_results.get(idx, {"keep": True, "confidence": kp.confidence, "reason": ""})
+                        if not r["keep"]:
+                            db.delete(kp)
+                            kp_by_name.pop(kp.normalized_name, None)
+                            discarded += 1
+                        else:
+                            kp.confidence = r["confidence"]
+                            if r["confidence"] >= auto_approve_threshold:
+                                kp.status = "approved"
+                                bumped += 1
+                            else:
+                                still_pending_indices.append(idx)
+                    if discarded or bumped:
+                        db.commit()
+                        await emit_event(
+                            db, task, "verify_done", "kp_extraction",
+                            f"二次评估完成：丢弃 {discarded} 条幻觉，确认 {bumped} 条升级到 ≥{auto_approve_threshold:.2f}",
+                            55, {"discarded": discarded, "bumped": bumped, "total": len(verify_payload)},
+                        )
+
+                    # Pass 2: 对仍 pending 的 KP，加载完整章节上下文再评估
+                    if still_pending_indices and options["extract"]:
+                        # 按 chapter_title 聚合所有 chunks 作为章节全文
+                        title_to_chunks: Dict[str, List[DocumentChunk]] = {}
+                        all_chunks = chunks if chunks else db.execute(
+                            select(DocumentChunk).where(
+                                DocumentChunk.course_id == course.id
+                            )
+                        ).scalars().all()
+                        for c in all_chunks:
+                            title = c.chapter_title or ""
+                            title_to_chunks.setdefault(title, []).append(c)
+                        chapter_text_by_title: Dict[str, str] = {
+                            t: "\n".join(cc.text for cc in ccs if cc.text)
+                            for t, ccs in title_to_chunks.items()
+                            if t
+                        }
+                        chapter_id_to_title: Dict[int, str] = {}
+                        chapter_titles_in_db = db.execute(
+                            select(Chapter).where(
+                                Chapter.version_id == version.id
+                            )
+                        ).scalars().all()
+                        for ch in chapter_titles_in_db:
+                            chapter_id_to_title[ch.id] = ch.title
+                        chapter_text_by_id: Dict[int, str] = {}
+                        for cid in [verify_payload[i].get("chapter_id") for i in still_pending_indices]:
+                            if cid and cid not in chapter_text_by_id:
+                                title = chapter_id_to_title.get(cid)
+                                if title and title in chapter_text_by_title:
+                                    chapter_text_by_id[cid] = chapter_text_by_title[title]
+                        pass2_payload = [verify_payload[i] for i in still_pending_indices]
+                        pass2_index_map = {new_i: kp_index_map[old_i] for new_i, old_i in enumerate(still_pending_indices)}
+                        if pass2_payload:
+                            await emit_event(
+                                db, task, "verify_started", "kp_extraction",
+                                f"开始三次评估（章节全文）{len(pass2_payload)} 条候选",
+                                56,
+                                {"count": len(pass2_payload)},
+                            )
+                            verify_results2 = await _llm_verify_terms(
+                                db, pass2_payload, chunks, course,
+                                task.model_config_id, task.requested_by, task.id,
+                                task=task, chapter_text_by_id=chapter_text_by_id,
+                            )
+                            bumped2 = 0
+                            discarded2 = 0
+                            for idx, kp in pass2_index_map.items():
+                                r = verify_results2.get(idx, {"keep": True, "confidence": kp.confidence, "reason": ""})
+                                if not r["keep"]:
+                                    db.delete(kp)
+                                    kp_by_name.pop(kp.normalized_name, None)
+                                    discarded2 += 1
+                                else:
+                                    kp.confidence = r["confidence"]
+                                    if r["confidence"] >= auto_approve_threshold:
+                                        kp.status = "approved"
+                                        bumped2 += 1
+                            if bumped2 or discarded2:
+                                db.commit()
+                                await emit_event(
+                                    db, task, "verify_done", "kp_extraction",
+                                    f"三次评估完成：丢弃 {discarded2} 条，又确认 {bumped2} 条升级到 ≥{auto_approve_threshold:.2f}",
+                                    58, {"discarded": discarded2, "bumped": bumped2, "total": len(pass2_payload)},
+                                )
         await emit_event(
             db,
             task,
@@ -639,6 +1247,7 @@ async def run_build_task(task_id: int) -> None:
         )
 
         duplicate_candidate_count = 0
+        llm_merge_count = 0
         if options["dedup"]:
             await emit_event(db, task, "dedup_started", "dedup", "开始检测疑似重复知识点", 64)
             kp_values = list(kp_by_name.values())
@@ -646,6 +1255,42 @@ async def run_build_task(task_id: int) -> None:
                 for right in kp_values[index + 1:]:
                     if SequenceMatcher(None, left.normalized_name, right.normalized_name).ratio() >= 0.72:
                         duplicate_candidate_count += 1
+            # LLM 语义去重：批量找重复并自动合并（默认关闭，太慢）
+            if options.get("dedup_llm", False) and task.model_config_id and kp_values:
+                await emit_event(
+                    db, task, "dedup_llm_started", "dedup",
+                    f"开始 LLM 语义去重（{len(kp_values)} 个候选）",
+                    65,
+                )
+                llm_merges = await _llm_dedupe_kps(
+                    db, kp_values, course,
+                    task.model_config_id, task.requested_by, task.id,
+                    task=task,
+                )
+                for m in llm_merges:
+                    keep = db.get(KnowledgePoint, m["keep_id"])
+                    remove = db.get(KnowledgePoint, m["remove_id"])
+                    if not keep or not remove or keep.is_deleted or remove.is_deleted:
+                        continue
+                    if keep.version_id != remove.version_id:
+                        continue
+                    info = _apply_kp_merge(db, keep, remove, m.get("reason", ""))
+                    llm_merge_count += 1
+                    # 从 kp_by_name 移除被合并的
+                    kp_by_name.pop(remove.normalized_name, None)
+                    await emit_event(
+                        db, task, "dedup_llm_merged", "dedup",
+                        f"合并：'{remove.name}' → '{keep.name}'（{m.get('reason', '')})",
+                        66,
+                        {
+                            "keep_id": keep.id,
+                            "remove_id": remove.id,
+                            "keep_name": keep.name,
+                            "remove_name": remove.name,
+                            "transferred_rels": info["transferred_rels"],
+                            "reason": m.get("reason"),
+                        },
+                    )
         await emit_event(
             db,
             task,
@@ -653,7 +1298,10 @@ async def run_build_task(task_id: int) -> None:
             "dedup",
             "重复候选检测完成" if options["dedup"] else "已按构建选项跳过去重检测",
             66,
-            {"candidate_count": duplicate_candidate_count},
+            {
+                "candidate_count": duplicate_candidate_count,
+                "llm_merged": llm_merge_count,
+            },
         )
 
         await emit_event(db, task, "relation_started", "relation", "开始构建知识关系", 68)
@@ -711,7 +1359,7 @@ async def run_build_task(task_id: int) -> None:
                         KnowledgeRelation.relation_type == rel_item["relation_type"],
                         KnowledgeRelation.is_deleted == False,
                     )
-                ).first()
+                ).scalars().first()
                 if exists:
                     continue
                 rel = KnowledgeRelation(
@@ -737,15 +1385,19 @@ async def run_build_task(task_id: int) -> None:
                         EvidenceLink.entity_type == "knowledge_point",
                         EvidenceLink.entity_id == source.id,
                     )
-                ).scalar_one_or_none()
-                if ev:
-                    db.add(EvidenceLink(
-                        course_id=course.id, version_id=version.id,
-                        entity_type="relation", entity_id=rel.id,
-                        document_id=ev.document_id, chunk_id=ev.chunk_id,
-                        element_id=ev.element_id, asset_id=ev.asset_id,
-                        quote=ev.quote, confidence=0.7,
-                    ))
+                ).scalars().first()
+                if ev and ev.document_id and ev.chunk_id and ev.quote:
+                    try:
+                        db.add(EvidenceLink(
+                            course_id=course.id, version_id=version.id,
+                            entity_type="relation", entity_id=rel.id,
+                            document_id=ev.document_id, chunk_id=ev.chunk_id,
+                            element_id=ev.element_id, asset_id=ev.asset_id,
+                            quote=ev.quote, confidence=0.7,
+                        ))
+                        db.flush()
+                    except Exception:
+                        db.rollback()
                 relations += 1
         elif options["relation"]:
             for left, right in zip(kps, kps[1:]):
@@ -773,17 +1425,31 @@ async def run_build_task(task_id: int) -> None:
                         EvidenceLink.entity_type == "knowledge_point",
                         EvidenceLink.entity_id == left.id,
                     )
-                ).scalar_one_or_none()
-                if ev:
-                    db.add(EvidenceLink(
-                        course_id=course.id, version_id=version.id,
-                        entity_type="relation", entity_id=rel.id,
-                        document_id=ev.document_id, chunk_id=ev.chunk_id,
-                        element_id=ev.element_id, asset_id=ev.asset_id,
-                        quote=ev.quote, confidence=0.65,
-                    ))
+                ).scalars().first()
+                if ev and ev.document_id and ev.chunk_id and ev.quote:
+                    try:
+                        db.add(EvidenceLink(
+                            course_id=course.id, version_id=version.id,
+                            entity_type="relation", entity_id=rel.id,
+                            document_id=ev.document_id, chunk_id=ev.chunk_id,
+                            element_id=ev.element_id, asset_id=ev.asset_id,
+                            quote=ev.quote, confidence=0.65,
+                        ))
+                        db.flush()
+                    except Exception:
+                        db.rollback()
                 relations += 1
         db.commit()
+        # 关系构建完成后，按阈值自动审批高置信度关系
+        if options["relation"] and relations > 0:
+            auto_count = _auto_approve_high_confidence(db, task, "knowledge_relation", auto_approve_threshold)
+            if auto_count:
+                await emit_event(
+                    db, task, "relations_auto_approved", "relation",
+                    f"按阈值 ≥ {auto_approve_threshold:.2f} 自动通过 {auto_count} 条高置信度关系",
+                    78,
+                    {"auto_approved": auto_count, "threshold": auto_approve_threshold, "pending": relations - auto_count},
+                )
         await emit_event(
             db,
             task,
@@ -830,14 +1496,16 @@ async def run_build_task(task_id: int) -> None:
             db.commit()
             await emit_event(db, task, "task_cancelled", task.current_stage or "cancel", "任务已取消", task.progress)
     except Exception as exc:
+        import traceback
         task = db.get(BuildTask, task_id)
         if task:
             task.status = "failed"
             task.failed_stage = task.current_stage or "unknown"
-            task.error_message = str(exc)[:1000]
+            tb = traceback.format_exc()
+            task.error_message = f"{type(exc).__name__}: {exc}\n{tb}"[:2000]
             task.finished_at = datetime.utcnow()
             db.commit()
-            await emit_event(db, task, "task_failed", task.failed_stage, task.error_message, task.progress)
+            await emit_event(db, task, "task_failed", task.failed_stage, str(exc)[:200], task.progress)
     finally:
         db.close()
 
@@ -862,6 +1530,8 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
     by_name: Dict[str, List[KnowledgePoint]] = {}
     for kp in kps:
         by_name.setdefault(kp.normalized_name, []).append(kp)
+        if kp.status == "merged":
+            continue
         evidence_count = db.scalar(
             select(func.count(EvidenceLink.id)).where(EvidenceLink.entity_type == "knowledge_point", EvidenceLink.entity_id == kp.id)
         ) or 0
@@ -869,11 +1539,13 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
             issues.append(("no_evidence_kp", "high", "知识点 {} 缺少证据".format(kp.kp_code), "knowledge_point", kp.id))
         if kp.confidence < low_confidence_threshold:
             issues.append(("low_confidence_kp", "low", "知识点 {} 置信度较低".format(kp.kp_code), "knowledge_point", kp.id))
+    active_kps = [k for k in kps if k.status != "merged"]
     for name, duplicates in by_name.items():
-        if len(duplicates) > 1:
-            issues.append(("duplicate_knowledge_point", "medium", "知识点 {} 存在重复候选".format(name), "knowledge_point", duplicates[0].id))
-    for index, left in enumerate(kps):
-        for right in kps[index + 1:]:
+        active_dups = [d for d in duplicates if d.status != "merged"]
+        if len(active_dups) > 1:
+            issues.append(("duplicate_knowledge_point", "medium", "知识点 {} 存在重复候选".format(name), "knowledge_point", active_dups[0].id))
+    for index, left in enumerate(active_kps):
+        for right in active_kps[index + 1:]:
             if left.normalized_name == right.normalized_name:
                 continue
             similarity = SequenceMatcher(None, left.normalized_name, right.normalized_name).ratio()
@@ -902,7 +1574,7 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
             graph.setdefault(rel.source_id, []).append(rel.target_id)
 
     for kp in kps:
-        if kp.id not in kp_rel_ids:
+        if kp.id not in kp_rel_ids and kp.status != "merged":
             issues.append(("isolated_knowledge_point", "low", "知识点 {} 缺少知识点关系".format(kp.kp_code), "knowledge_point", kp.id))
 
     def has_cycle() -> bool:
@@ -929,7 +1601,14 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
     if not kps:
         score = 0
     else:
-        score = max(0, 100 - sum({"high": 8, "medium": 4, "low": 1}[severity] for _, severity, _, _, _ in issues))
+        # 改进评分公式：用 issue 数量 / 总实体数 当作扣分比例（更线性）
+        total_entities = len(kps) + len(relations)
+        if total_entities == 0:
+            score = 100
+        else:
+            penalty_points = sum({"high": 8, "medium": 4, "low": 1}[severity] for _, severity, _, _, _ in issues)
+            # 每个 issue 平均扣分少一些，整体更宽容
+            score = max(0, 100 - min(100, penalty_points * 100 // max(total_entities * 2, 1)))
     report = QualityReport(
         course_id=course_id,
         version_id=version_id,

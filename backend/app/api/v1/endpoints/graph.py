@@ -1,10 +1,11 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_course_access
-from app.db.models import Chapter, KnowledgePoint, KnowledgeRelation, User
+from app.db.models import Chapter, Course, GraphVersion, KnowledgePoint, KnowledgeRelation, User
 from app.db.session import get_db
 from app.schemas.graph import (
     ChapterCreate,
@@ -94,13 +95,28 @@ def knowledge_points(
     version_id: Optional[int] = None,
     status: Optional[str] = None,
     keyword: Optional[str] = None,
+    all_versions: bool = False,
+    limit: int = 50,
+    offset: int = 0,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     require_course_access(course_id, db, current_user)
     if version_id:
         graph_service.require_version(db, course_id, version_id)
-    return graph_service.list_kps(db, course_id, version_id, status, keyword)
+        effective_version = version_id
+    elif not all_versions:
+        # 默认只看最新 draft / waiting_review 版本（与 /graph 行为一致），排除 superseded
+        latest = db.execute(
+            select(GraphVersion).where(
+                GraphVersion.course_id == course_id,
+                GraphVersion.status.in_(["draft", "waiting_review"]),
+            ).order_by(GraphVersion.id.desc()).limit(1)
+        ).scalars().first()
+        effective_version = latest.id if latest else None
+    else:
+        effective_version = None
+    return graph_service.list_kps(db, course_id, effective_version, status, keyword, limit=limit, offset=offset)
 
 
 @router.post("/courses/{course_id}/knowledge-points", response_model=KnowledgePointOut)
@@ -172,6 +188,14 @@ def knowledge_point_evidence(kp_id: int, db: Session = Depends(get_db), current_
 @router.get("/courses/{course_id}/knowledge-points/duplicates")
 def knowledge_point_duplicates(course_id: int, version_id: Optional[int] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     require_course_access(course_id, db, current_user)
+    if not version_id:
+        latest = db.execute(
+            select(GraphVersion).where(
+                GraphVersion.course_id == course_id,
+                GraphVersion.status.in_(["draft", "waiting_review"]),
+            ).order_by(GraphVersion.id.desc()).limit(1)
+        ).scalars().first()
+        version_id = latest.id if latest else None
     return graph_service.duplicate_candidates(db, course_id, version_id)
 
 
@@ -184,12 +208,110 @@ def merge_knowledge_points(payload: KnowledgePointMerge, db: Session = Depends(g
     return graph_service.merge_kps(db, current_user, payload)
 
 
-@router.get("/courses/{course_id}/relations", response_model=list[RelationOut])
-def relations(course_id: int, version_id: Optional[int] = None, status: Optional[str] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+@router.get("/courses/{course_id}/graph", response_model=GraphOut)
+def graph_view(
+    course_id: int,
+    version_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     require_course_access(course_id, db, current_user)
     if version_id:
         graph_service.require_version(db, course_id, version_id)
-    return graph_service.list_relations(db, course_id, version_id, status)
+    return graph_service.graph_data(db, course_id, version_id)
+
+
+@router.get("/courses/{course_id}/graph/quality-report", response_model=QualityReportResponse)
+def graph_quality_report(
+    course_id: int,
+    version_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_course_access(course_id, db, current_user)
+    report, issues = graph_service.quality_report(db, course_id, version_id)
+    return {"report": report, "issues": issues}
+
+
+@router.get("/courses/{course_id}/graph/versions", response_model=list[GraphVersionOut])
+def graph_versions(
+    course_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_course_access(course_id, db, current_user)
+    return graph_service.list_versions(db, course_id)
+
+
+@router.get("/courses/{course_id}/graph/versions/compare")
+def graph_versions_compare(
+    course_id: int,
+    base_version_id: int,
+    target_version_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_course_access(course_id, db, current_user)
+    return graph_service.compare_versions(db, course_id, base_version_id, target_version_id)
+
+
+@router.post("/courses/{course_id}/graph/versions/{version_id}/activate", response_model=GraphVersionOut)
+def graph_version_activate(
+    course_id: int,
+    version_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_course_access(course_id, db, current_user)
+    version = db.get(GraphVersion, version_id)
+    if version is None or version.course_id != course_id:
+        raise HTTPException(status_code=404, detail="GRAPH_VERSION_NOT_FOUND")
+    return graph_service.activate_graph_version(db, current_user, course_id, version_id)
+
+
+@router.post("/courses/{course_id}/graph/publish", response_model=GraphVersionOut)
+def graph_publish(
+    course_id: int,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_course_access(course_id, db, current_user)
+    course = db.get(Course, course_id)
+    if course is None:
+        raise HTTPException(status_code=404, detail="COURSE_NOT_FOUND")
+    version_id = payload.get("version_id")
+    if not version_id:
+        raise HTTPException(status_code=400, detail="VERSION_ID_REQUIRED")
+    return graph_service.publish_graph(db, current_user, course, int(version_id))
+
+
+@router.get("/courses/{course_id}/relations", response_model=list[RelationOut])
+def relations(
+    course_id: int,
+    version_id: Optional[int] = None,
+    status: Optional[str] = None,
+    all_versions: bool = False,
+    limit: int = 100,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_course_access(course_id, db, current_user)
+    if version_id:
+        graph_service.require_version(db, course_id, version_id)
+        effective_version = version_id
+    elif not all_versions:
+        latest = db.execute(
+            select(GraphVersion).where(
+                GraphVersion.course_id == course_id,
+                GraphVersion.status.in_(["draft", "waiting_review"]),
+            ).order_by(GraphVersion.id.desc()).limit(1)
+        ).scalars().first()
+        effective_version = latest.id if latest else None
+    else:
+        effective_version = None
+    return graph_service.list_relations(db, course_id, effective_version, status, limit=limit, offset=offset)
 
 
 @router.post("/courses/{course_id}/relations", response_model=RelationOut)

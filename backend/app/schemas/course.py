@@ -42,3 +42,4 @@ class CourseSummary(BaseModel):
     knowledge_point_count: int
     relation_count: int
     pending_review_count: int
+    current_version_id: Optional[int] = None

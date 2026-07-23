@@ -14,12 +14,22 @@ class KGBuildRequest(BaseModel):
     agent_config_id: Optional[int] = None
     schema_mode: str = "strict"
     build_options: Dict[str, Any] = Field(default_factory=dict)
+    # 自动审批置信度阈值：抽取/构建关系完成后，>= 阈值的 KP/关系 自动 status=approved
+    # 0 表示关闭自动审批（全部 pending）。建议 0.80~0.90
+    auto_approve_threshold: float = 0.85
 
     @field_validator("schema_mode")
     @classmethod
     def validate_schema_mode(cls, value: str) -> str:
         if value not in {"strict", "hybrid", "loose"}:
             raise ValueError("schema_mode must be strict, hybrid, or loose")
+        return value
+
+    @field_validator("auto_approve_threshold")
+    @classmethod
+    def validate_auto_approve_threshold(cls, value: float) -> float:
+        if value < 0 or value > 1:
+            raise ValueError("auto_approve_threshold must be between 0 and 1")
         return value
 
 
