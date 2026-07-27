@@ -30,6 +30,7 @@ declare module 'vue' {
     ElInputNumber: typeof import('element-plus/es')['ElInputNumber']
     ElOption: typeof import('element-plus/es')['ElOption']
     ElPopconfirm: typeof import('element-plus/es')['ElPopconfirm']
+    ElPopover: typeof import('element-plus/es')['ElPopover']
     ElProgress: typeof import('element-plus/es')['ElProgress']
     ElRadioButton: typeof import('element-plus/es')['ElRadioButton']
     ElRadioGroup: typeof import('element-plus/es')['ElRadioGroup']
@@ -51,12 +52,14 @@ declare module 'vue' {
     ElUpload: typeof import('element-plus/es')['ElUpload']
     EvidenceDrawer: typeof import('./../components/EvidenceDrawer.vue')['default']
     GraphCanvas: typeof import('./../components/GraphCanvas.vue')['default']
+    GraphTree: typeof import('./../components/GraphTree.vue')['default']
     KnowledgePointTable: typeof import('./../components/KnowledgePointTable.vue')['default']
     RelationTable: typeof import('./../components/RelationTable.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     StatusTag: typeof import('./../components/StatusTag.vue')['default']
     TaskTimeline: typeof import('./../components/TaskTimeline.vue')['default']
+    TeacherAgent: typeof import('./../components/TeacherAgent.vue')['default']
   }
   export interface ComponentCustomProperties {
     vLoading: typeof import('element-plus/es')['ElLoadingDirective']

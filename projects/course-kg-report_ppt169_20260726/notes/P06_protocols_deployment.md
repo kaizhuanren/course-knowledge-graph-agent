@@ -1,0 +1,1 @@
+> "接口协议上，管理类统一 HTTPS，大模型与智能体调用统一 SSE 流式。部署上每个项目必须提供前端、后端、README、数据初始化脚本、Dockerfile / Docker Compose，支持 Docker 一键部署 + Caddy HTTPS 反向代理。"

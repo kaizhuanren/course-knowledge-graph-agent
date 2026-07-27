@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <rect x="60" y="50" width="6" height="48" fill="#8B5CF6"/>
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">Agentic 智能体核心</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="32" font-weight="700" fill="#1F2937">教师自然语言修改知识点 / 图谱</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1"/>
+
+  <g transform="translate(60, 190)">
+    <rect x="0" y="0" width="560" height="170" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="6" height="170" fill="#8B5CF6"/>
+    <text x="32" y="40" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#8B5CF6">教师对话输入</text>
+
+    <g transform="translate(32, 60)">
+      <rect x="0" y="0" width="496" height="40" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" rx="6"/>
+      <text x="20" y="26" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" font-style="italic" fill="#1F2937">"把 '二叉树' 和 '二叉搜索树' 合并"</text>
+    </g>
+    <g transform="translate(32, 110)">
+      <rect x="0" y="0" width="496" height="40" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" rx="6"/>
+      <text x="20" y="26" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" font-style="italic" fill="#1F2937">"为 AVL 树添加 '红黑树' 作为相关知识点"</text>
+    </g>
+  </g>
+
+  <g transform="translate(640, 190)">
+    <rect x="0" y="0" width="260" height="170" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="6" height="170" fill="#F59E0B"/>
+    <text x="24" y="40" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#F59E0B">意图理解</text>
+    <text x="24" y="68" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">Teacher Agent</text>
+    <text x="24" y="92" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">+ 课程图谱上下文</text>
+    <text x="24" y="116" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">结构化变更意图</text>
+  </g>
+
+  <g transform="translate(920, 190)">
+    <rect x="0" y="0" width="300" height="170" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="6" height="170" fill="#10B981"/>
+    <text x="24" y="40" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#10B981">变更预览</text>
+    <text x="24" y="68" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">diff 展示</text>
+    <text x="24" y="92" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">冲突提示</text>
+    <text x="24" y="116" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">影响范围分析</text>
+  </g>
+
+  <g transform="translate(640, 380)">
+    <polygon points="-10,0 10,0 0,20" fill="#F59E0B"/>
+  </g>
+  <g transform="translate(1100, 380)">
+    <polygon points="0,0 0,20 20,10" fill="#10B981"/>
+  </g>
+
+  <g transform="translate(60, 400)">
+    <rect x="0" y="0" width="560" height="220" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="6" height="220" fill="#1565C0"/>
+    <text x="32" y="40" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#1565C0">人工确认 → 执行</text>
+
+    <g transform="translate(32, 64)">
+      <rect x="0" y="0" width="40" height="40" rx="8" fill="#10B981"/>
+      <text x="20" y="28" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">✓</text>
+      <text x="56" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="600" fill="#1F2937">教师点击确认</text>
+      <text x="56" y="44" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">写入图谱 / 触发版本</text>
+    </g>
+
+    <line x1="32" y1="120" x2="528" y2="120" stroke="#E5E7EB" stroke-width="1"/>
+
+    <g transform="translate(32, 140)">
+      <circle cx="6" cy="6" r="4" fill="#EF4444"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#1F2937">撤销 / 回滚机制</text>
+    </g>
+    <g transform="translate(32, 166)">
+      <circle cx="6" cy="6" r="4" fill="#EF4444"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#1F2937">审计日志全留痕</text>
+    </g>
+    <g transform="translate(32, 192)">
+      <circle cx="6" cy="6" r="4" fill="#EF4444"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#1F2937">不直接改已发布图谱</text>
+    </g>
+  </g>
+
+  <g transform="translate(660, 400)">
+    <rect x="0" y="0" width="560" height="220" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <text x="32" y="40" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#1F2937">示例对话（预览）</text>
+
+    <g transform="translate(32, 64)">
+      <rect x="0" y="0" width="496" height="56" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" rx="6"/>
+      <rect x="0" y="0" width="6" height="56" fill="#8B5CF6"/>
+      <text x="20" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">教师输入</text>
+      <text x="20" y="44" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#1F2937">把第 4 章的 "二叉树" 拆成两个知识点</text>
+    </g>
+
+    <g transform="translate(32, 130)">
+      <rect x="0" y="0" width="496" height="76" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" rx="6"/>
+      <rect x="0" y="0" width="6" height="76" fill="#10B981"/>
+      <text x="20" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">Teacher Agent 预览</text>
+      <text x="20" y="44" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#1F2937">计划变更：</text>
+      <text x="20" y="62" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">+ DS-KP-008 「二叉树-结构」</text>
+    </g>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P10 / 14</text>
+</svg>

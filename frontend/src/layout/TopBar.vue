@@ -73,7 +73,7 @@ function openNotifications() {
         v-model:visible="notificationVisible"
         placement="bottom-end"
         :width="320"
-        trigger="manual"
+        trigger="click"
         popper-class="topbar__notif-popover"
       >
         <template #reference>

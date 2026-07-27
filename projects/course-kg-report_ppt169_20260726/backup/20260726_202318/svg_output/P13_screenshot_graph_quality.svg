@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0"/>
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">系统截图 · 2 / 4</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="36" font-weight="700" fill="#1F2937">知识图谱 + 质量修复</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1"/>
+
+  <g transform="translate(60, 190)">
+    <rect x="0" y="0" width="560" height="360" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="8"/>
+    <image href="../images/shot-graph.png" x="0" y="0" width="560" height="360" preserveAspectRatio="xMidYMid meet"/>
+
+    <text x="0" y="390" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">关系图谱</text>
+    <text x="0" y="416" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">— 章节 · 知识点 · 层次 · 前驱</text>
+
+    <g transform="translate(0, 444)">
+      <rect x="0" y="0" width="170" height="40" fill="#1565C0" rx="20"/>
+      <text x="85" y="26" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">ECharts 渲染</text>
+    </g>
+    <g transform="translate(184, 444)">
+      <rect x="0" y="0" width="170" height="40" fill="#0EA5E9" rx="20"/>
+      <text x="85" y="26" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">交互缩放</text>
+    </g>
+    <g transform="translate(368, 444)">
+      <rect x="0" y="0" width="192" height="40" fill="#10B981" rx="20"/>
+      <text x="96" y="26" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">节点高亮</text>
+    </g>
+  </g>
+
+  <g transform="translate(660, 190)">
+    <rect x="0" y="0" width="560" height="360" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="8"/>
+    <image href="../images/shot-quality.png" x="0" y="0" width="560" height="360" preserveAspectRatio="xMidYMid meet"/>
+
+    <text x="0" y="390" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">质量修复</text>
+    <text x="0" y="416" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">— 合并 · 重命名 · 删除 · 版本回滚</text>
+
+    <g transform="translate(0, 444)">
+      <rect x="0" y="0" width="170" height="40" fill="#F59E0B" rx="20"/>
+      <text x="85" y="26" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">合并重复</text>
+    </g>
+    <g transform="translate(184, 444)">
+      <rect x="0" y="0" width="170" height="40" fill="#EF4444" rx="20"/>
+      <text x="85" y="26" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">标记问题</text>
+    </g>
+    <g transform="translate(368, 444)">
+      <rect x="0" y="0" width="192" height="40" fill="#1565C0" rx="20"/>
+      <text x="96" y="26" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">版本发布</text>
+    </g>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P13 / 14</text>
+</svg>

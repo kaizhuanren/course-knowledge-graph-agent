@@ -31,6 +31,9 @@ class CourseOut(ORMModel):
     owner_user_id: int
     visibility: str
     active_version_id: Optional[int]
+    workflow_status: Optional[str] = None
+    review_version_id: Optional[int] = None
+    review_version_code: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

@@ -52,7 +52,7 @@ const routes: RouteRecordRaw[] = [
     path: '/agent-configs',
     name: 'agent-configs',
     component: () => import('@/views/AgentConfigs.vue'),
-    meta: { title: 'Agent 配置', icon: 'Setting', role: 'admin' },
+    meta: { title: '智能体管理', icon: 'Setting', role: 'admin' },
   },
   {
     path: '/logs',

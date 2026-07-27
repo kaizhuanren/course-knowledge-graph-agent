@@ -33,7 +33,7 @@ const navItems: NavItem[] = [
   { path: '/chat', title: '智能对话', desc: 'RAG', icon: 'Share' },
   { path: '/courses', title: '课程', desc: '管理', icon: 'Reading' },
   { path: '/llm-configs', title: '模型配置', desc: 'LLM', icon: 'Cpu', adminOnly: true },
-  { path: '/agent-configs', title: 'Agent 配置', desc: 'Prompt', icon: 'Share', adminOnly: true },
+  { path: '/agent-configs', title: '智能体管理', desc: 'AGENTS', icon: 'Share', adminOnly: true },
   { path: '/logs', title: '日志', desc: '审计', icon: 'Document', adminOnly: true },
   { path: '/users', title: '用户', desc: '权限', icon: 'User', adminOnly: true },
 ]

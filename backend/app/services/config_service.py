@@ -66,31 +66,68 @@ def set_default_config(db: Session, config: LLMConfig) -> LLMConfig:
 
 
 def seed_default_llm_configs(db: Session) -> int:
-    if not settings.qwen_api_key:
-        return 0
-    existing = {row.capability for row in db.execute(select(LLMConfig.capability).where(LLMConfig.provider == "qwen")).all()}
-    defaults = [
-        ("chat", settings.qwen_chat_model),
-        ("embedding", settings.qwen_embedding_model),
-        ("vision", settings.qwen_vision_model),
-    ]
     created = 0
-    for capability, model_name in defaults:
-        if capability in existing:
-            continue
-        db.add(LLMConfig(
-            provider="qwen",
-            capability=capability,
-            model_name=model_name,
-            base_url=settings.qwen_base_url,
-            api_key_encrypted=encrypt_api_key(settings.qwen_api_key),
-            temperature=0.2,
-            max_tokens=4096,
-            is_default=True,
-            is_active=True,
-        ))
-        existing.add(capability)
-        created += 1
-    if created:
+    if settings.qwen_api_key:
+        existing_qwen = {
+            row.capability
+            for row in db.execute(
+                select(LLMConfig.capability).where(LLMConfig.provider == "qwen")
+            ).all()
+        }
+        defaults = [
+            ("chat", settings.qwen_chat_model),
+            ("embedding", settings.qwen_embedding_model),
+            ("vision", settings.qwen_vision_model),
+        ]
+        for capability, model_name in defaults:
+            if capability in existing_qwen:
+                continue
+            db.add(LLMConfig(
+                provider="qwen",
+                capability=capability,
+                model_name=model_name,
+                base_url=settings.qwen_base_url,
+                api_key_encrypted=encrypt_api_key(settings.qwen_api_key),
+                temperature=0.2,
+                max_tokens=4096,
+                is_default=capability != "chat" or not settings.deepseek_api_key,
+                is_active=True,
+            ))
+            created += 1
+
+    if settings.deepseek_api_key:
+        deepseek = db.execute(
+            select(LLMConfig).where(
+                LLMConfig.provider == "deepseek",
+                LLMConfig.capability == "chat",
+                LLMConfig.model_name == settings.deepseek_chat_model,
+            )
+        ).scalars().first()
+        if deepseek is None:
+            deepseek = LLMConfig(
+                provider="deepseek",
+                capability="chat",
+                model_name=settings.deepseek_chat_model,
+                base_url=settings.deepseek_base_url,
+                api_key_encrypted=encrypt_api_key(settings.deepseek_api_key),
+                temperature=0.2,
+                max_tokens=4096,
+                is_default=True,
+                is_active=True,
+            )
+            db.add(deepseek)
+            created += 1
+        else:
+            deepseek.is_active = True
+            deepseek.is_default = True
+        for config in db.execute(
+            select(LLMConfig).where(
+                LLMConfig.capability == "chat",
+                LLMConfig.id != deepseek.id,
+            )
+        ).scalars():
+            config.is_default = False
+
+    if created or db.dirty:
         db.commit()
     return created

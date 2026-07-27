@@ -1,0 +1,1 @@
+> "统一技术栈共 7 大模块：前端 Vue3 + Element Plus；后端 Python + FastAPI；数据库 SQLite；向量数据库 Chroma；大模型支持 OpenAI、Qwen、DeepSeek 任选；文档解析 PyMuPDF 等；RAG / Agent 用 LangChain 或自研多 Agent 编排。整体选型主流、轻量、易部署。"

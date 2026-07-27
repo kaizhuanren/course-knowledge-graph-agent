@@ -6,8 +6,9 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
 COPY pyproject.toml README.md ./
-COPY app ./app
+RUN mkdir -p app && touch app/__init__.py
 RUN pip install --no-cache-dir .
+COPY app ./app
 RUN useradd --create-home --shell /bin/bash appuser \
     && mkdir -p /app/data /app/storage/uploads /app/storage/exports /app/storage/chroma \
     && chown -R appuser:appuser /app

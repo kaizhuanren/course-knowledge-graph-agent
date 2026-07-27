@@ -103,8 +103,14 @@ def _record_call(
     completion_tokens: Optional[int] = None,
     error_message: Optional[str] = None,
 ) -> None:
+    # LLM batches run concurrently. A SQLAlchemy Session is not safe to share
+    # across those coroutines, so call logging uses its own short-lived session.
+    # This also keeps a logging rollback from expiring the build/repair session.
+    from app.db.session import SessionLocal
+
+    log_db = SessionLocal()
     try:
-        db.add(
+        log_db.add(
             CallLog(
                 user_id=user_id,
                 course_id=course_id,
@@ -118,9 +124,11 @@ def _record_call(
                 error_message=error_message[:500] if error_message else None,
             )
         )
-        db.commit()
+        log_db.commit()
     except Exception:
-        db.rollback()
+        log_db.rollback()
+    finally:
+        log_db.close()
 
 
 class OpenAICompatibleClient:

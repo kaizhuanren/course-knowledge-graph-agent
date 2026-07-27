@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0"/>
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">功能 1 + 2</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="36" font-weight="700" fill="#1F2937">课程解析  →  知识点抽取</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1"/>
+
+  <g transform="translate(60, 200)">
+    <rect x="0" y="0" width="540" height="450" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="540" height="80" fill="#1565C0" rx="12"/>
+    <rect x="0" y="68" width="540" height="12" fill="#1565C0"/>
+    <text x="32" y="48" font-family="Microsoft YaHei, Arial, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF">① 课程解析</text>
+
+    <text x="32" y="124" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="600" fill="#1F2937">解析课程文档</text>
+
+    <g transform="translate(32, 152)">
+      <rect x="0" y="0" width="156" height="56" fill="#FFFFFF" stroke="#1565C0" stroke-width="2" rx="8"/>
+      <text x="78" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#1565C0">PDF</text>
+    </g>
+    <g transform="translate(204, 152)">
+      <rect x="0" y="0" width="156" height="56" fill="#FFFFFF" stroke="#1565C0" stroke-width="2" rx="8"/>
+      <text x="78" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#1565C0">PPTX</text>
+    </g>
+    <g transform="translate(376, 152)">
+      <rect x="0" y="0" width="132" height="56" fill="#FFFFFF" stroke="#1565C0" stroke-width="2" rx="8"/>
+      <text x="66" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#1565C0">Word</text>
+    </g>
+
+    <g transform="translate(32, 232)">
+      <circle cx="6" cy="6" r="4" fill="#1565C0"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">保留页面元素 / 坐标 / 图片</text>
+    </g>
+    <g transform="translate(32, 262)">
+      <circle cx="6" cy="6" r="4" fill="#1565C0"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">PyMuPDF / python-docx / python-pptx</text>
+    </g>
+    <g transform="translate(32, 292)">
+      <circle cx="6" cy="6" r="4" fill="#1565C0"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">扫描页可走 OCR / 视觉模型</text>
+    </g>
+    <g transform="translate(32, 322)">
+      <circle cx="6" cy="6" r="4" fill="#1565C0"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">元素级别 chunk · 可定位</text>
+    </g>
+
+    <line x1="32" y1="372" x2="508" y2="372" stroke="#E5E7EB" stroke-width="1"/>
+    <text x="32" y="406" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#9CA3AF">逐元素落库  →  留给第二步抽取</text>
+  </g>
+
+  <g transform="translate(680, 200)">
+    <rect x="0" y="0" width="540" height="450" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="540" height="80" fill="#0EA5E9" rx="12"/>
+    <rect x="0" y="68" width="540" height="12" fill="#0EA5E9"/>
+    <text x="32" y="48" font-family="Microsoft YaHei, Arial, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF">② 知识点抽取</text>
+
+    <text x="32" y="124" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="600" fill="#1F2937">自动识别知识概念</text>
+
+    <g transform="translate(32, 152)">
+      <rect x="0" y="0" width="476" height="56" fill="#FFFFFF" stroke="#0EA5E9" stroke-width="2" rx="8"/>
+      <text x="238" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0EA5E9">树  →  二叉树  →  AVL 树</text>
+    </g>
+
+    <g transform="translate(32, 232)">
+      <circle cx="6" cy="6" r="4" fill="#0EA5E9"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">LLM 解析元素文本 + 上下文窗口</text>
+    </g>
+    <g transform="translate(32, 262)">
+      <circle cx="6" cy="6" r="4" fill="#0EA5E9"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">结构化输出 · 字段稳定</text>
+    </g>
+    <g transform="translate(32, 292)">
+      <circle cx="6" cy="6" r="4" fill="#0EA5E9"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">保留原文证据  ·  可回溯</text>
+    </g>
+    <g transform="translate(32, 322)">
+      <circle cx="6" cy="6" r="4" fill="#0EA5E9"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">SSE 实时返回抽取进度</text>
+    </g>
+
+    <line x1="32" y1="372" x2="508" y2="372" stroke="#E5E7EB" stroke-width="1"/>
+    <text x="32" y="406" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#9CA3AF">多模型兼容  ·  Prompt 可调</text>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P08 / 13</text>
+</svg>

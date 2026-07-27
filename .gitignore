@@ -9,3 +9,4 @@ backend/storage/exports/
 backend/storage/chroma/
 frontend/node_modules/
 frontend/dist/
+/backups/

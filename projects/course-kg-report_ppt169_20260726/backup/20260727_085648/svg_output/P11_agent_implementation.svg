@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0"/>
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">Agent 实现机制 · 三个支柱</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="36" font-weight="700" fill="#1F2937">Tool  ×  Prompt  ×  CLI</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1"/>
+
+  <g transform="translate(60, 180)">
+    <rect x="0" y="0" width="1160" height="220" fill="#F8FAFC" stroke="#1565C0" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="160" height="220" fill="#1565C0" rx="12"/>
+    <rect x="148" y="0" width="12" height="220" fill="#1565C0"/>
+    <text x="80" y="60" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF">Tool</text>
+    <text x="80" y="86" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#FFFFFF" fill-opacity="0.85">工具箱</text>
+
+    <g transform="translate(180, 24)">
+      <text x="0" y="0" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#1565C0">20 个 OpenAI function-calling 工具</text>
+      <text x="0" y="24" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">注册在 <tspan font-family="Consolas, Courier New, monospace" fill="#1565C0">services/teacher_agent_service.py · AGENT_TOOLS</tspan>，由 LLM 按需调用</text>
+    </g>
+
+    <g transform="translate(180, 78)">
+      <rect x="0" y="0" width="220" height="120" fill="#1F2937" rx="6"/>
+      <text x="14" y="22" font-family="Consolas, Courier New, monospace" font-size="11" fill="#10B981">_tool("search_knowledge_points",</text>
+      <text x="14" y="40" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC">  "按关键词搜索知识点",</text>
+      <text x="14" y="58" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC">  { properties: {</text>
+      <text x="14" y="76" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC">    "query": { type: "string" },</text>
+      <text x="14" y="94" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC">    "limit": { type: "integer" }</text>
+      <text x="14" y="112" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC">  } })</text>
+    </g>
+
+    <g transform="translate(420, 78)">
+      <text x="0" y="0" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="700" fill="#1F2937">三大工具族</text>
+
+      <g transform="translate(0, 22)">
+        <rect x="0" y="0" width="14" height="14" fill="#0EA5E9"/>
+        <text x="22" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#1F2937"><tspan font-weight="700" fill="#0EA5E9">查询</tspan>  search / get / list / find_related</text>
+      </g>
+      <g transform="translate(0, 44)">
+        <rect x="0" y="0" width="14" height="14" fill="#F59E0B"/>
+        <text x="22" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#1F2937"><tspan font-weight="700" fill="#F59E0B">修改</tspan>  update / create / delete / merge</text>
+      </g>
+      <g transform="translate(0, 66)">
+        <rect x="0" y="0" width="14" height="14" fill="#10B981"/>
+        <text x="22" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#1F2937"><tspan font-weight="700" fill="#10B981">治理</tspan>  approve / reject / auto_xxx</text>
+      </g>
+      <g transform="translate(0, 92)">
+        <rect x="0" y="0" width="200" height="22" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" rx="4"/>
+        <text x="100" y="15" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#4B5563">执行在 <tspan font-family="Consolas, Courier New, monospace" fill="#1565C0">_execute_tool()</tspan> 里派发</text>
+      </g>
+    </g>
+  </g>
+
+  <g transform="translate(60, 420)">
+    <rect x="0" y="0" width="560" height="240" fill="#F8FAFC" stroke="#8B5CF6" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="100" height="240" fill="#8B5CF6" rx="12"/>
+    <rect x="88" y="0" width="12" height="240" fill="#8B5CF6"/>
+    <text x="50" y="70" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">Prompt</text>
+    <text x="50" y="96" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#FFFFFF" fill-opacity="0.85">大脑</text>
+
+    <g transform="translate(120, 24)">
+      <text x="0" y="0" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="700" fill="#1F2937">三层 Prompt</text>
+    </g>
+
+    <g transform="translate(120, 50)">
+      <rect x="0" y="0" width="420" height="50" fill="#1F2937" rx="6"/>
+      <text x="14" y="20" font-family="Consolas, Courier New, monospace" font-size="11" fill="#10B981">system_prompt: "你是课程知识图谱的智能调整助手"</text>
+      <text x="14" y="38" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC">role · 5 步工作流 · 注意事项</text>
+    </g>
+
+    <g transform="translate(120, 110)">
+      <rect x="0" y="0" width="420" height="50" fill="#1F2937" rx="6"/>
+      <text x="14" y="20" font-family="Consolas, Courier New, monospace" font-size="11" fill="#10B981">prompt_template:</text>
+      <text x="14" y="38" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC">"课程：{{course}}。资料：{{content}}"</text>
+    </g>
+
+    <g transform="translate(120, 170)">
+      <rect x="0" y="0" width="420" height="50" fill="#1F2937" rx="6"/>
+      <text x="14" y="20" font-family="Consolas, Courier New, monospace" font-size="11" fill="#10B981">runtime 组装 (run_adjust_agent):</text>
+      <text x="14" y="38" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC">[ system, course_ctx, history..., user_msg ]</text>
+    </g>
+  </g>
+
+  <g transform="translate(660, 420)">
+    <rect x="0" y="0" width="560" height="240" fill="#F8FAFC" stroke="#10B981" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="100" height="240" fill="#10B981" rx="12"/>
+    <rect x="88" y="0" width="12" height="240" fill="#10B981"/>
+    <text x="50" y="70" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">CLI</text>
+    <text x="50" y="96" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#FFFFFF" fill-opacity="0.85">启动器</text>
+
+    <g transform="translate(120, 24)">
+      <text x="0" y="0" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="700" fill="#1F2937">python -m app.cli.init_data</text>
+    </g>
+
+    <g transform="translate(120, 56)">
+      <rect x="0" y="0" width="420" height="40" fill="#1F2937" rx="6"/>
+      <text x="14" y="18" font-family="Consolas, Courier New, monospace" font-size="11" fill="#10B981">Base.metadata.create_all(engine)</text>
+      <text x="14" y="34" font-family="Consolas, Courier New, monospace" font-size="11" fill="#F8FAFC"># 建表 + 默认数据</text>
+    </g>
+
+    <g transform="translate(120, 104)">
+      <rect x="0" y="0" width="200" height="56" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" rx="6"/>
+      <rect x="0" y="0" width="6" height="56" fill="#1565C0"/>
+      <text x="18" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" font-weight="700" fill="#1565C0">bootstrap_admin</text>
+      <text x="18" y="42" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#4B5563">默认管理员 / 密码</text>
+    </g>
+
+    <g transform="translate(330, 104)">
+      <rect x="0" y="0" width="210" height="56" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" rx="6"/>
+      <rect x="0" y="0" width="6" height="56" fill="#8B5CF6"/>
+      <text x="18" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" font-weight="700" fill="#8B5CF6">ensure_default_agent</text>
+      <text x="18" y="42" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#4B5563">注册默认 Agent 配置</text>
+    </g>
+
+    <g transform="translate(120, 172)">
+      <rect x="0" y="0" width="420" height="40" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" rx="6"/>
+      <rect x="0" y="0" width="6" height="40" fill="#F59E0B"/>
+      <text x="18" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" font-weight="700" fill="#F59E0B">seed_default_llm_configs</text>
+      <text x="220" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#4B5563">注册默认大模型配置</text>
+    </g>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P11 / 15</text>
+</svg>

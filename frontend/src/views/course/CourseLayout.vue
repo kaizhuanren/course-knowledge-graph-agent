@@ -26,6 +26,9 @@ async function loadAll() {
     ])
     const requestedVersion = Number(route.query.version || 0)
     const selected = graphStore.versions.find((item) => item.id === requestedVersion)
+      ?? graphStore.versions.find((item) => item.id === course?.active_version_id)
+      ?? graphStore.versions.find((item) => ['waiting_review', 'draft'].includes(item.status))
+      ?? graphStore.versions.find((item) => item.status !== 'superseded')
       ?? graphStore.versions[0]
     graphStore.setActiveVersion(selected?.id ?? course?.active_version_id ?? null)
   } finally {
@@ -58,6 +61,26 @@ async function publishVersion(id: number) {
   ElMessage.success('图谱版本已发布')
 }
 
+async function approveVersion(id: number) {
+  await ElMessageBox.confirm(
+    '将通过当前版本全部待审核的章节、知识点和关系。请确认已经完成抽查。',
+    '审核通过',
+    { type: 'warning', confirmButtonText: '确认通过' },
+  )
+  const result = await graphApi.approveGraphVersion(courseId.value, id)
+  await Promise.all([
+    courseStore.fetchCourse(courseId.value),
+    courseStore.fetchSummary(courseId.value),
+    graphStore.fetchVersions(courseId.value),
+  ])
+  graphStore.setActiveVersion(id)
+  ElMessage.success(
+    result.approved_total
+      ? `审核完成，共通过 ${result.approved_total} 项`
+      : '当前版本没有剩余待审核项',
+  )
+}
+
 async function activateVersion(id: number) {
   await ElMessageBox.confirm('将此历史版本重新设为当前发布版本？', '版本回滚', { type: 'warning' })
   await graphApi.activateVersion(courseId.value, id)
@@ -76,6 +99,7 @@ async function activateVersion(id: number) {
       :selected-version-id="graphStore.activeVersionId"
       @action="onAction"
       @version-change="changeVersion"
+      @approve="approveVersion"
       @publish="publishVersion"
       @activate="activateVersion"
     />

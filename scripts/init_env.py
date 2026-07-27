@@ -28,6 +28,11 @@ def write_env() -> None:
         "OPENAI_BASE_URL": os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
         "DEEPSEEK_API_KEY": os.getenv("DEEPSEEK_API_KEY", ""),
         "DEEPSEEK_BASE_URL": os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1"),
+        "DEEPSEEK_CHAT_MODEL": os.getenv("DEEPSEEK_CHAT_MODEL", "deepseek-v4-flash"),
+        "LLM_EXTRACTION_CONCURRENCY": os.getenv("LLM_EXTRACTION_CONCURRENCY", "16"),
+        "LLM_VERIFY_CONCURRENCY": os.getenv("LLM_VERIFY_CONCURRENCY", "20"),
+        "LLM_DEDUP_CONCURRENCY": os.getenv("LLM_DEDUP_CONCURRENCY", "16"),
+        "LLM_REPAIR_CONCURRENCY": os.getenv("LLM_REPAIR_CONCURRENCY", "16"),
         "BOOTSTRAP_ADMIN_USERNAME": os.getenv("BOOTSTRAP_ADMIN_USERNAME", "admin"),
         "BOOTSTRAP_ADMIN_PASSWORD_FILE": "./.secrets/bootstrap_admin_password",
     }

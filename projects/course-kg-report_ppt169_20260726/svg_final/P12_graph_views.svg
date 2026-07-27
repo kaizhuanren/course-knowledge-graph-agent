@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0" />
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">图谱多视图展示</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="32" font-weight="700" fill="#1F2937">Tree · Network · Relations</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1" />
+
+  <g transform="translate(60, 190)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" d="M12,0 H358 A12,12 0 0 1 370,12 V408 A12,12 0 0 1 358,420 H12 A12,12 0 0 1 0,408 V12 A12,12 0 0 1 12,0 Z" />
+    <path fill="#1565C0" d="M12,0 H358 A12,12 0 0 1 370,12 V38 A12,12 0 0 1 358,50 H12 A12,12 0 0 1 0,38 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="0" y="38" width="370" height="12" fill="#1565C0" />
+    <text x="32" y="34" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Tree 视图 · 章节树</text>
+
+    <g transform="translate(32, 76)">
+      <path fill="#FFFFFF" stroke="#1565C0" stroke-width="1.5" d="M4,0 H176 A4,4 0 0 1 180,4 V28 A4,4 0 0 1 176,32 H4 A4,4 0 0 1 0,28 V4 A4,4 0 0 1 4,0 Z" />
+      <text x="90" y="20" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" font-weight="700" fill="#1565C0">第 4 章 · 树与二叉树</text>
+    </g>
+
+    <line x1="50" y1="110" x2="50" y2="130" stroke="#1565C0" stroke-width="1.5" />
+
+    <g transform="translate(50, 134)">
+      <path fill="#FFFFFF" stroke="#0EA5E9" stroke-width="1.5" d="M4,0 H156 A4,4 0 0 1 160,4 V24 A4,4 0 0 1 156,28 H4 A4,4 0 0 1 0,24 V4 A4,4 0 0 1 4,0 Z" />
+      <text x="80" y="19" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" font-weight="600" fill="#0EA5E9">树</text>
+    </g>
+    <line x1="130" y1="162" x2="130" y2="180" stroke="#1565C0" stroke-width="1.5" />
+    <g transform="translate(130, 184)">
+      <path fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5" d="M4,0 H176 A4,4 0 0 1 180,4 V24 A4,4 0 0 1 176,28 H4 A4,4 0 0 1 0,24 V4 A4,4 0 0 1 4,0 Z" />
+      <text x="90" y="19" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" font-weight="600" fill="#F59E0B">二叉树</text>
+    </g>
+    <line x1="220" y1="212" x2="220" y2="230" stroke="#1565C0" stroke-width="1.5" />
+    <g transform="translate(220, 234)">
+      <path fill="#FFFFFF" stroke="#10B981" stroke-width="1.5" d="M4,0 H96 A4,4 0 0 1 100,4 V24 A4,4 0 0 1 96,28 H4 A4,4 0 0 1 0,24 V4 A4,4 0 0 1 4,0 Z" />
+      <text x="50" y="19" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" font-weight="600" fill="#10B981">AVL 树</text>
+    </g>
+
+    <line x1="32" y1="320" x2="338" y2="320" stroke="#E5E7EB" stroke-width="1" />
+    <text x="32" y="350" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#9CA3AF">适用场景</text>
+    <text x="32" y="378" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">· 章节结构 · 父子关系</text>
+    <text x="32" y="400" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">· 课程导航 · 大纲浏览</text>
+  </g>
+
+  <g transform="translate(460, 190)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" d="M12,0 H358 A12,12 0 0 1 370,12 V408 A12,12 0 0 1 358,420 H12 A12,12 0 0 1 0,408 V12 A12,12 0 0 1 12,0 Z" />
+    <path fill="#0EA5E9" d="M12,0 H358 A12,12 0 0 1 370,12 V38 A12,12 0 0 1 358,50 H12 A12,12 0 0 1 0,38 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="0" y="38" width="370" height="12" fill="#0EA5E9" />
+    <text x="32" y="34" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Network 视图 · 关系网</text>
+
+    <g transform="translate(160, 100)">
+      <circle cx="0" cy="0" r="22" fill="#1565C0" />
+      <text x="0" y="6" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">树</text>
+    </g>
+    <g transform="translate(80, 200)">
+      <circle cx="0" cy="0" r="22" fill="#F59E0B" />
+      <text x="0" y="6" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">二叉树</text>
+    </g>
+    <g transform="translate(240, 200)">
+      <circle cx="0" cy="0" r="22" fill="#10B981" />
+      <text x="0" y="6" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">AVL</text>
+    </g>
+    <g transform="translate(60, 290)">
+      <circle cx="0" cy="0" r="22" fill="#8B5CF6" />
+      <text x="0" y="6" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">二叉搜索</text>
+    </g>
+    <g transform="translate(280, 290)">
+      <circle cx="0" cy="0" r="22" fill="#EF4444" />
+      <text x="0" y="6" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">红黑树</text>
+    </g>
+
+    <line x1="160" y1="100" x2="80" y2="200" stroke="#1565C0" stroke-width="1.5" />
+    <line x1="160" y1="100" x2="240" y2="200" stroke="#1565C0" stroke-width="1.5" />
+    <line x1="80" y1="200" x2="60" y2="290" stroke="#1565C0" stroke-width="1.5" />
+    <line x1="240" y1="200" x2="280" y2="290" stroke="#1565C0" stroke-width="1.5" />
+    <line x1="240" y1="200" x2="60" y2="290" stroke="#10B981" stroke-width="1.5" stroke-dasharray="3,3" />
+
+    <line x1="32" y1="350" x2="338" y2="350" stroke="#E5E7EB" stroke-width="1" />
+    <text x="32" y="378" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">· 前驱 / 相关 / 多跳关系</text>
+    <text x="32" y="400" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">· ECharts · 缩放 · 高亮</text>
+  </g>
+
+  <g transform="translate(860, 190)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" d="M12,0 H348 A12,12 0 0 1 360,12 V408 A12,12 0 0 1 348,420 H12 A12,12 0 0 1 0,408 V12 A12,12 0 0 1 12,0 Z" />
+    <path fill="#F59E0B" d="M12,0 H348 A12,12 0 0 1 360,12 V38 A12,12 0 0 1 348,50 H12 A12,12 0 0 1 0,38 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="0" y="38" width="360" height="12" fill="#F59E0B" />
+    <text x="32" y="34" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Relations 视图 · 关系表</text>
+
+    <g transform="translate(32, 70)">
+      <path fill="#1565C0" d="M4,0 H292 A4,4 0 0 1 296,4 V28 A4,4 0 0 1 292,32 H4 A4,4 0 0 1 0,28 V4 A4,4 0 0 1 4,0 Z" />
+      <text x="50" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">源</text>
+      <text x="148" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">关系</text>
+      <text x="246" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">目标</text>
+    </g>
+
+    <g transform="translate(32, 110)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M4,0 H292 A4,4 0 0 1 296,4 V28 A4,4 0 0 1 292,32 H4 A4,4 0 0 1 0,28 V4 A4,4 0 0 1 4,0 Z" />
+      <text x="50" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#1F2937">树</text>
+      <text x="148" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#1565C0">→</text>
+      <text x="246" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#1F2937">二叉树</text>
+    </g>
+
+    <g transform="translate(32, 146)">
+      <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M4,0 H292 A4,4 0 0 1 296,4 V28 A4,4 0 0 1 292,32 H4 A4,4 0 0 1 0,28 V4 A4,4 0 0 1 4,0 Z" />
+      <text x="50" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#1F2937">二叉树</text>
+      <text x="148" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#1565C0">→</text>
+      <text x="246" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#1F2937">AVL 树</text>
+    </g>
+
+    <g transform="translate(32, 182)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M4,0 H292 A4,4 0 0 1 296,4 V28 A4,4 0 0 1 292,32 H4 A4,4 0 0 1 0,28 V4 A4,4 0 0 1 4,0 Z" />
+      <text x="50" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#1F2937">AVL 树</text>
+      <text x="148" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#10B981">≈</text>
+      <text x="246" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="11" fill="#1F2937">红黑树</text>
+    </g>
+
+    <line x1="32" y1="240" x2="328" y2="240" stroke="#E5E7EB" stroke-width="1" />
+    <text x="32" y="270" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#9CA3AF">关系类型</text>
+    <g transform="translate(32, 286)">
+      <rect x="0" y="0" width="14" height="14" fill="#1565C0" />
+      <text x="22" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#4B5563">前驱 (PREREQUISITE)</text>
+    </g>
+    <g transform="translate(32, 308)">
+      <rect x="0" y="0" width="14" height="14" fill="#F59E0B" />
+      <text x="22" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#4B5563">层次 (SUB_CONCEPT)</text>
+    </g>
+    <g transform="translate(32, 330)">
+      <rect x="0" y="0" width="14" height="14" fill="#10B981" />
+      <text x="22" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#4B5563">相关 (RELATED)</text>
+    </g>
+    <g transform="translate(32, 352)">
+      <rect x="0" y="0" width="14" height="14" fill="#8B5CF6" />
+      <text x="22" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#4B5563">示例 (EXAMPLE_OF)</text>
+    </g>
+    <g transform="translate(32, 374)">
+      <rect x="0" y="0" width="14" height="14" fill="#EF4444" />
+      <text x="22" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#4B5563">应用 (APPLIED_IN)</text>
+    </g>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P12 / 15</text>
+</svg>

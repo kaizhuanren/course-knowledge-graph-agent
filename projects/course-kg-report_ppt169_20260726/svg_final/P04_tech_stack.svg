@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0" />
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">二、总体技术路线</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="36" font-weight="700" fill="#1F2937">统一技术栈</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1" />
+
+  <g transform="translate(60, 180)">
+    <path fill="#1565C0" d="M8,0 H1152 A8,8 0 0 1 1160,8 V52 A8,8 0 0 1 1152,60 H8 A8,8 0 0 1 0,52 V8 A8,8 0 0 1 8,0 Z" />
+    <text x="40" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#FFFFFF">模块</text>
+    <text x="400" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#FFFFFF">技术选型</text>
+    <text x="900" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#FFFFFF">特点</text>
+  </g>
+
+  <g transform="translate(60, 240)">
+    <rect x="0" y="0" width="1160" height="60" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" />
+    <rect x="0" y="0" width="6" height="60" fill="#1565C0" />
+    <text x="40" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">前端</text>
+    <text x="400" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#1F2937">Vue 3 + Element Plus</text>
+    <text x="900" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">响应式 / 组件丰富</text>
+  </g>
+
+  <g transform="translate(60, 300)">
+    <rect x="0" y="0" width="1160" height="60" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" />
+    <rect x="0" y="0" width="6" height="60" fill="#0EA5E9" />
+    <text x="40" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">后端</text>
+    <text x="400" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#1F2937">Python + FastAPI</text>
+    <text x="900" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">异步 / 自动文档</text>
+  </g>
+
+  <g transform="translate(60, 360)">
+    <rect x="0" y="0" width="1160" height="60" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" />
+    <rect x="0" y="0" width="6" height="60" fill="#1565C0" />
+    <text x="40" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">数据库</text>
+    <text x="400" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#1F2937">SQLite</text>
+    <text x="900" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">零部署 / 单文件</text>
+  </g>
+
+  <g transform="translate(60, 420)">
+    <rect x="0" y="0" width="1160" height="60" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" />
+    <rect x="0" y="0" width="6" height="60" fill="#0EA5E9" />
+    <text x="40" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">向量数据库</text>
+    <text x="400" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#1F2937">Chroma</text>
+    <text x="900" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">RAG 检索 / 本地持久化</text>
+  </g>
+
+  <g transform="translate(60, 480)">
+    <rect x="0" y="0" width="1160" height="60" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" />
+    <rect x="0" y="0" width="6" height="60" fill="#F59E0B" />
+    <text x="40" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">大模型</text>
+    <text x="400" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#1F2937">OpenAI / Qwen / DeepSeek（任选）</text>
+    <text x="900" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">OpenAI-compatible 协议</text>
+  </g>
+
+  <g transform="translate(60, 540)">
+    <rect x="0" y="0" width="1160" height="60" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" />
+    <rect x="0" y="0" width="6" height="60" fill="#10B981" />
+    <text x="40" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">文档解析</text>
+    <text x="400" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#1F2937">PyMuPDF / python-docx / python-pptx</text>
+    <text x="900" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">原生 + 可选 MinerU / 视觉模型</text>
+  </g>
+
+  <g transform="translate(60, 600)">
+    <rect x="0" y="0" width="1160" height="60" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" />
+    <rect x="0" y="0" width="6" height="60" fill="#8B5CF6" />
+    <text x="40" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">RAG / Agent</text>
+    <text x="400" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#1F2937">LangChain · 自研多 Agent 编排</text>
+    <text x="900" y="38" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">Qwen Embedding · Teacher Agent</text>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P04 / 14</text>
+</svg>

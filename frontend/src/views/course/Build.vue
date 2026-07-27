@@ -72,7 +72,7 @@ onMounted(async () => {
   const [, , loadedAgents] = await Promise.all([
     docStore.fetchDocuments(courseId.value),
     configStore.fetchAll(),
-    agentApi.listAgentConfigs(true),
+    agentApi.listAgentConfigs(true, 'build'),
   ])
   agentConfigs.value = loadedAgents
   const chat = configStore.configs.find((c) => c.capability === 'chat' && c.is_default)

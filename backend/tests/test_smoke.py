@@ -65,6 +65,16 @@ def test_course_document_build_smoke():
                 break
         assert status == "waiting_review"
 
+        approved = client.post(
+            "/api/courses/{}/graph/versions/{}/approve".format(course_id, current.json()["version_id"]),
+            headers=headers,
+        )
+        assert approved.status_code == 200
+        assert approved.json()["status"] == "waiting_review"
+        listed_course = next(item for item in client.get("/api/courses", headers=headers).json() if item["id"] == course_id)
+        assert listed_course["workflow_status"] == "waiting_review"
+        assert listed_course["review_version_id"] == current.json()["version_id"]
+
         graph = client.get("/api/courses/{}/graph".format(course_id), headers=headers)
         assert graph.status_code == 200
         assert len(graph.json()["nodes"]) >= 1
@@ -136,24 +146,30 @@ def test_admin_user_agent_and_dashboard_management():
         assert introduction.status_code == 200
         assert introduction.json()["is_default"] is True
 
-        agent = client.post(
-            "/api/agent-configs",
+        agents = client.get("/api/agent-configs", headers=headers)
+        assert agents.status_code == 200
+        assert {item["agent_type"] for item in agents.json()} == {"build", "chat", "governance"}
+        governance = next(item for item in agents.json() if item["agent_type"] == "governance")
+        agent = client.put(
+            "/api/agent-configs/{}".format(governance["id"]),
             json={
-                "code": "test-agent",
-                "name": "测试智能体",
-                "description": "用于测试智能体配置管理",
-                "version": "v1.0.0",
-                "system_prompt": "测试",
-                "prompt_template": "{{content}}",
-                "capabilities": ["测试"],
-                "options": {"knowledge_point_confidence": 0.7},
-                "is_default": False,
-                "is_active": True,
+                "system_prompt": "测试治理 Prompt",
+                "prompt_template": "课程：{{course}}，请求：{{request}}",
             },
             headers=headers,
         )
         assert agent.status_code == 200
-        assert client.get("/api/agent-configs", headers=headers).status_code == 200
+        assert agent.json()["description"] == governance["description"]
+        forbidden_metadata_update = client.put(
+            "/api/agent-configs/{}".format(governance["id"]),
+            json={
+                "system_prompt": "测试",
+                "prompt_template": "测试",
+                "name": "不允许修改的名称",
+            },
+            headers=headers,
+        )
+        assert forbidden_metadata_update.status_code == 422
         assert client.get("/api/dashboard", headers=headers).status_code == 200
 
 

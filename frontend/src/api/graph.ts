@@ -94,6 +94,39 @@ export function batchApproveKnowledgePoints(ids: number[]) {
   return http.post<{ approved: number }>('/knowledge-points/batch-approve', ids)
 }
 
+export function autoRepair(params: {
+  course_id: number
+  version_id: number
+  max_rounds?: number
+  target_issue_count?: number
+  model_config_id?: number | null
+}) {
+  const q = new URLSearchParams()
+  q.set('version_id', String(params.version_id))
+  q.set('max_rounds', String(params.max_rounds ?? 8))
+  q.set('target_issue_count', String(params.target_issue_count ?? 9))
+  if (params.model_config_id) q.set('model_config_id', String(params.model_config_id))
+  return http.post<{
+    rounds: Array<{
+      round: number
+      actions: any[]
+      score_after: number
+      score_before: number
+      issues_before: number
+      issues_after: number
+    }>
+    model_name: string | null
+    target_issue_count: number
+    target_reached: boolean
+    final_score: number
+    final_issue_count: number
+    needs_human_count: number
+    needs_human_sample: any[]
+  }>(`/courses/${params.course_id}/graph/auto-repair?${q.toString()}`, null, {
+    timeout: 300000,
+  })
+}
+
 export function listRelations(
   courseId: number,
   params: { version_id?: number | null; status?: string } = {},
@@ -150,6 +183,19 @@ export function publishGraph(courseId: number, versionId: number) {
   return http.post<GraphVersionOut>(`/courses/${courseId}/graph/publish`, null, {
     params: { version_id: versionId },
   })
+}
+
+export function approveGraphVersion(courseId: number, versionId: number) {
+  return http.post<{
+    version_id: number
+    status: string
+    approved: {
+      chapters: number
+      knowledge_points: number
+      relations: number
+    }
+    approved_total: number
+  }>(`/courses/${courseId}/graph/versions/${versionId}/approve`)
 }
 
 export function listVersions(courseId: number) {

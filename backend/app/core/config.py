@@ -34,8 +34,13 @@ class Settings:
     openai_base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     deepseek_api_key = os.getenv("DEEPSEEK_API_KEY", "")
     deepseek_base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1")
+    deepseek_chat_model = os.getenv("DEEPSEEK_CHAT_MODEL", "deepseek-v4-flash")
     qwen_chat_model = os.getenv("QWEN_CHAT_MODEL", "qwen3.7-plus")
     qwen_embedding_model = os.getenv("QWEN_EMBEDDING_MODEL", "qwen3.7-text-embedding")
+    llm_extraction_concurrency = max(1, min(64, int(os.getenv("LLM_EXTRACTION_CONCURRENCY", "16"))))
+    llm_verify_concurrency = max(1, min(64, int(os.getenv("LLM_VERIFY_CONCURRENCY", "20"))))
+    llm_dedup_concurrency = max(1, min(64, int(os.getenv("LLM_DEDUP_CONCURRENCY", "16"))))
+    llm_repair_concurrency = max(1, min(64, int(os.getenv("LLM_REPAIR_CONCURRENCY", "16"))))
     public_registration_enabled = _env_bool("PUBLIC_REGISTRATION_ENABLED", True)
     cors_allowed_origins = [item.strip() for item in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if item.strip()]
 

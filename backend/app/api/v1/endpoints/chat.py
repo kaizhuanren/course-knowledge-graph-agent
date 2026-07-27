@@ -11,6 +11,7 @@ from app.db.session import SessionLocal, get_db
 from app.integrations.llm.client import OpenAICompatibleClient, resolve_config
 from app.integrations.rag.chroma import RetrievedSource, retrieve_chunks
 from app.schemas.chat import ChatRequest
+from app.services import agent_config_service
 
 
 router = APIRouter()
@@ -48,7 +49,7 @@ async def stream_chat(
     if payload.course_id is not None:
         require_course_access(payload.course_id, db, current_user)
     messages = [message.model_dump() for message in payload.messages]
-    resolve_config(db, "chat", payload.model_config_id)
+    agent_config = agent_config_service.resolve_config(db, agent_type="chat")
     sources: list[RetrievedSource] = []
     if payload.use_rag and payload.course_id is not None:
         try:
@@ -64,15 +65,22 @@ async def stream_chat(
             raise
         except Exception as exc:
             raise HTTPException(status_code=503, detail="RAG_NOT_READY") from exc
-        if sources:
-            context = "\n\n".join(source.quote for source in sources)
-            messages.insert(
-                0,
-                {
-                    "role": "system",
-                    "content": "你是课程知识助手。只能依据给定资料回答；资料不足时明确说明。\n\n资料：\n{}".format(context),
-                },
-            )
+    context = "\n\n".join(source.quote for source in sources)
+    prompt = (
+        agent_config.prompt_template
+        .replace("{{course}}", str(payload.course_id or "通用课程"))
+        .replace("{{question}}", _question(messages))
+        .replace("{{context}}", context or "当前未提供检索资料")
+    )
+    messages.insert(
+        0,
+        {
+            "role": "system",
+            "content": "{}\n\n{}".format(agent_config.system_prompt, prompt),
+        },
+    )
+    agent_config.usage_count += 1
+    db.commit()
 
     config = resolve_config(db, "chat", payload.model_config_id)
 

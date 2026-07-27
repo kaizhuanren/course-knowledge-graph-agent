@@ -272,7 +272,8 @@ def graph_version_activate(
 @router.post("/courses/{course_id}/graph/publish", response_model=GraphVersionOut)
 def graph_publish(
     course_id: int,
-    payload: dict,
+    version_id: Optional[int] = None,
+    payload: Optional[dict] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -280,10 +281,21 @@ def graph_publish(
     course = db.get(Course, course_id)
     if course is None:
         raise HTTPException(status_code=404, detail="COURSE_NOT_FOUND")
-    version_id = payload.get("version_id")
-    if not version_id:
+    effective_version_id = version_id or (payload or {}).get("version_id")
+    if not effective_version_id:
         raise HTTPException(status_code=400, detail="VERSION_ID_REQUIRED")
-    return graph_service.publish_graph(db, current_user, course, int(version_id))
+    return graph_service.publish_graph(db, current_user, course, int(effective_version_id))
+
+
+@router.post("/courses/{course_id}/graph/versions/{version_id}/approve")
+def graph_version_approve(
+    course_id: int,
+    version_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    course = require_course_access(course_id, db, current_user)
+    return graph_service.approve_graph_version(db, current_user, course, version_id)
 
 
 @router.get("/courses/{course_id}/relations", response_model=list[RelationOut])
@@ -397,6 +409,32 @@ def validate(course_id: int, version_id: int, db: Session = Depends(get_db), cur
     graph_service.require_version(db, course_id, version_id)
     report = graph_service.validate_graph(db, course_id, version_id) if hasattr(graph_service, "validate_graph") else None
     return {"score": report.score if report else None}
+
+
+@router.post("/courses/{course_id}/graph/auto-repair")
+async def auto_repair(
+    course_id: int,
+    version_id: int,
+    max_rounds: int = 8,
+    target_issue_count: int = 9,
+    model_config_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """DeepSeek 并发自迭代修复，默认持续到剩余问题小于 10。"""
+    from app.services.task_service import auto_repair_version
+    require_course_access(course_id, db, current_user)
+    graph_service.require_version(db, course_id, version_id)
+    result = await auto_repair_version(
+        db,
+        course_id,
+        version_id,
+        max_rounds=max_rounds,
+        target_issue_count=target_issue_count,
+        model_config_id=model_config_id,
+        requested_by=current_user.id,
+    )
+    return result
 
 
 @router.get("/courses/{course_id}/graph/quality-report", response_model=QualityReportResponse)

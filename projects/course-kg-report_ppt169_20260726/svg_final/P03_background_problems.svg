@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0" />
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">项目背景</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="32" font-weight="700" fill="#1F2937">课程资源丰富，系统不知道背后的知识结构</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1" />
+
+  <g transform="translate(60, 180)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M12,0 H548 A12,12 0 0 1 560,12 V108 A12,12 0 0 1 548,120 H12 A12,12 0 0 1 0,108 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="0" y="0" width="6" height="120" fill="#1565C0" />
+    <text x="24" y="40" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#1F2937">传统课程平台</text>
+    <text x="24" y="68" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">以文件、章节、作业为中心</text>
+    <text x="24" y="92" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">PDF / PPT / Word 资料分散，结构隐性</text>
+  </g>
+
+  <g transform="translate(660, 180)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M12,0 H548 A12,12 0 0 1 560,12 V108 A12,12 0 0 1 548,120 H12 A12,12 0 0 1 0,108 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="0" y="0" width="6" height="120" fill="#10B981" />
+    <text x="24" y="40" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#1F2937">智能课程平台</text>
+    <text x="24" y="68" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">结构化知识底座 + AI 助教</text>
+    <text x="24" y="92" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">课程知识图谱 → 问答 / 路径 / 出题</text>
+  </g>
+
+  <g transform="translate(640, 320)">
+    <polygon points="0,15 30,0 30,30" fill="#F59E0B" />
+  </g>
+
+  <text x="60" y="370" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#1F2937">六大核心问题</text>
+
+  <g transform="translate(60, 400)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M8,0 H352 A8,8 0 0 1 360,8 V68 A8,8 0 0 1 352,76 H8 A8,8 0 0 1 0,68 V8 A8,8 0 0 1 8,0 Z" />
+    <rect x="0" y="0" width="6" height="76" fill="#1565C0" />
+    <text x="24" y="28" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#1565C0">资料碎片化</text>
+    <text x="24" y="56" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">PPT / PDF / Word / 教材分散</text>
+  </g>
+  <g transform="translate(440, 400)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M8,0 H352 A8,8 0 0 1 360,8 V68 A8,8 0 0 1 352,76 H8 A8,8 0 0 1 0,68 V8 A8,8 0 0 1 8,0 Z" />
+    <rect x="0" y="0" width="6" height="76" fill="#0EA5E9" />
+    <text x="24" y="28" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#0EA5E9">结构隐性化</text>
+    <text x="24" y="56" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">知识点和关系藏在文本中</text>
+  </g>
+  <g transform="translate(820, 400)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M8,0 H352 A8,8 0 0 1 360,8 V68 A8,8 0 0 1 352,76 H8 A8,8 0 0 1 0,68 V8 A8,8 0 0 1 8,0 Z" />
+    <rect x="0" y="0" width="6" height="76" fill="#F59E0B" />
+    <text x="24" y="28" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#F59E0B">前驱不清晰</text>
+    <text x="24" y="56" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">不知先学什么再学什么</text>
+  </g>
+
+  <g transform="translate(60, 496)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M8,0 H352 A8,8 0 0 1 360,8 V68 A8,8 0 0 1 352,76 H8 A8,8 0 0 1 0,68 V8 A8,8 0 0 1 8,0 Z" />
+    <rect x="0" y="0" width="6" height="76" fill="#8B5CF6" />
+    <text x="24" y="28" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#8B5CF6">AI 缺少依据</text>
+    <text x="24" y="56" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">问答只靠相似文本，难以多跳推理</text>
+  </g>
+  <g transform="translate(440, 496)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M8,0 H352 A8,8 0 0 1 360,8 V68 A8,8 0 0 1 352,76 H8 A8,8 0 0 1 0,68 V8 A8,8 0 0 1 8,0 Z" />
+    <rect x="0" y="0" width="6" height="76" fill="#EF4444" />
+    <text x="24" y="28" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#EF4444">人工成本高</text>
+    <text x="24" y="56" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">教师手工整理图谱耗时</text>
+  </g>
+  <g transform="translate(820, 496)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="1" d="M8,0 H352 A8,8 0 0 1 360,8 V68 A8,8 0 0 1 352,76 H8 A8,8 0 0 1 0,68 V8 A8,8 0 0 1 8,0 Z" />
+    <rect x="0" y="0" width="6" height="76" fill="#10B981" />
+    <text x="24" y="28" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#10B981">结果不可追溯</text>
+    <text x="24" y="56" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">AI 生成无来源，教师不敢直接采纳</text>
+  </g>
+
+  <text x="640" y="640" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-style="italic" fill="#4B5563">课程资料从"可阅读的文件"升级为"可计算的知识网络"</text>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P03 / 14</text>
+</svg>

@@ -17,6 +17,7 @@ from app.db.models import (
     KnowledgeRelation,
 )
 from app.integrations.llm.client import OpenAICompatibleClient, resolve_config
+from app.services import agent_config_service
 from app.utils.codes import next_code
 
 logger = logging.getLogger(__name__)
@@ -668,6 +669,7 @@ def _execute_tool(
                 select(KnowledgePoint).where(
                     KnowledgePoint.version_id == version_id,
                     KnowledgePoint.is_deleted == False,
+                    KnowledgePoint.status.in_(["pending", "approved"]),
                 )
             ).scalars().all()
             isolated = [k for k in all_kps if k.id not in connected_kp_ids][:limit]
@@ -900,11 +902,25 @@ async def run_adjust_agent(
 ) -> Dict[str, Any]:
     """Run one teacher → agent turn. Returns summary including all tool calls."""
     course = db.get(Course, course_id)
+    agent_config = agent_config_service.resolve_config(db, agent_type="governance")
 
     # Build initial messages
     version = db.get(GraphVersion, version_id)
+    governance_prompt = (
+        agent_config.prompt_template
+        .replace("{{course}}", course.course_name)
+        .replace("{{version}}", version.version_code)
+        .replace("{{request}}", user_message)
+    )
     messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": AGENT_SYSTEM_PROMPT},
+        {
+            "role": "system",
+            "content": "{}\n\n{}\n\n{}".format(
+                agent_config.system_prompt,
+                AGENT_SYSTEM_PROMPT,
+                governance_prompt,
+            ),
+        },
         {"role": "system", "content": (
             f"当前课程：{course.course_name}（code={course.course_code}）。\n"
             f"当前操作图谱版本：{version.version_code}。"
@@ -914,6 +930,8 @@ async def run_adjust_agent(
         for h in history[-10:]:
             messages.append({"role": h["role"], "content": h["content"]})
     messages.append({"role": "user", "content": user_message})
+    agent_config.usage_count += 1
+    db.commit()
 
     resolved = resolve_config(db, "chat", model_config_id)
     client = OpenAICompatibleClient(resolved)

@@ -32,7 +32,26 @@ def list_courses(db: Session, user: User):
     stmt = select(Course).order_by(Course.created_at.desc())
     if user.role != "admin":
         stmt = stmt.where(Course.owner_user_id == user.id)
-    return db.execute(stmt).scalars().all()
+    courses = db.execute(stmt).scalars().all()
+    for course in courses:
+        versions = db.execute(
+            select(GraphVersion)
+            .where(GraphVersion.course_id == course.id)
+            .order_by(GraphVersion.created_at.desc(), GraphVersion.id.desc())
+        ).scalars().all()
+        selected = None
+        if course.active_version_id:
+            selected = next((item for item in versions if item.id == course.active_version_id), None)
+        if selected is None:
+            selected = next((item for item in versions if item.status in {"waiting_review", "draft"}), None)
+        if selected is None:
+            selected = next((item for item in versions if item.status != "superseded"), None)
+        if selected is None and versions:
+            selected = versions[0]
+        course.workflow_status = selected.status if selected else "draft"
+        course.review_version_id = selected.id if selected else None
+        course.review_version_code = selected.version_code if selected else None
+    return courses
 
 
 def create_course(db: Session, user: User, payload: CourseCreate) -> Course:

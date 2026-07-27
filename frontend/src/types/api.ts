@@ -44,6 +44,9 @@ export interface CourseOut {
   owner_user_id: number
   visibility: string
   active_version_id?: number | null
+  workflow_status?: string | null
+  review_version_id?: number | null
+  review_version_code?: string | null
   created_at: string
   updated_at: string
 }
@@ -71,6 +74,7 @@ export interface CourseSummary {
   knowledge_point_count: number
   relation_count: number
   pending_review_count: number
+  current_version_id?: number | null
 }
 
 export type ParseStatus =
@@ -392,6 +396,7 @@ export interface LLMConfigOut {
 export interface AgentConfigOut {
   id: number
   code: string
+  agent_type: 'build' | 'chat' | 'governance'
   name: string
   description: string
   version: string
@@ -399,6 +404,7 @@ export interface AgentConfigOut {
   prompt_template: string
   capabilities: string[]
   options: Record<string, unknown>
+  is_builtin: boolean
   is_default: boolean
   is_active: boolean
   usage_count: number
@@ -406,17 +412,9 @@ export interface AgentConfigOut {
   updated_at: string
 }
 
-export interface AgentConfigPayload {
-  code: string
-  name: string
-  description: string
-  version: string
+export interface AgentPromptPayload {
   system_prompt: string
   prompt_template: string
-  capabilities: string[]
-  options: Record<string, unknown>
-  is_default: boolean
-  is_active: boolean
 }
 
 export interface DashboardOut {

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0"/>
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">功能 3 + 4</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="36" font-weight="700" fill="#1F2937">知识关系构建  →  知识点编码</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1"/>
+
+  <g transform="translate(60, 200)">
+    <rect x="0" y="0" width="540" height="450" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="540" height="80" fill="#F59E0B" rx="12"/>
+    <rect x="0" y="68" width="540" height="12" fill="#F59E0B"/>
+    <text x="32" y="48" font-family="Microsoft YaHei, Arial, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF">③ 知识关系构建</text>
+
+    <text x="32" y="124" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="600" fill="#1F2937">建立</text>
+
+    <g transform="translate(32, 152)">
+      <rect x="0" y="0" width="220" height="50" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2" rx="8"/>
+      <text x="110" y="32" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#F59E0B">章节</text>
+    </g>
+    <g transform="translate(264, 152)">
+      <rect x="0" y="0" width="244" height="50" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2" rx="8"/>
+      <text x="122" y="32" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#F59E0B">知识点</text>
+    </g>
+
+    <g transform="translate(32, 218)">
+      <rect x="0" y="0" width="476" height="56" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2" rx="8"/>
+      <text x="238" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#F59E0B">层次关系 + 前驱关系</text>
+    </g>
+
+    <g transform="translate(32, 296)">
+      <circle cx="6" cy="6" r="4" fill="#F59E0B"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">章节 → 知识点  父子关系</text>
+    </g>
+    <g transform="translate(32, 326)">
+      <circle cx="6" cy="6" r="4" fill="#F59E0B"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">知识点 ↔ 知识点  前驱关系</text>
+    </g>
+    <g transform="translate(32, 356)">
+      <circle cx="6" cy="6" r="4" fill="#F59E0B"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">图谱结构化、可视化</text>
+    </g>
+
+    <line x1="32" y1="396" x2="508" y2="396" stroke="#E5E7EB" stroke-width="1"/>
+    <text x="32" y="424" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#9CA3AF">—  为后续问答 / 推荐提供骨架</text>
+  </g>
+
+  <g transform="translate(680, 200)">
+    <rect x="0" y="0" width="540" height="450" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" rx="12"/>
+    <rect x="0" y="0" width="540" height="80" fill="#10B981" rx="12"/>
+    <rect x="0" y="68" width="540" height="12" fill="#10B981"/>
+    <text x="32" y="48" font-family="Microsoft YaHei, Arial, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF">④ 知识点编码</text>
+
+    <text x="32" y="124" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="600" fill="#1F2937">自动生成</text>
+
+    <g transform="translate(32, 152)">
+      <rect x="0" y="0" width="216" height="56" fill="#FFFFFF" stroke="#10B981" stroke-width="2" rx="8"/>
+      <text x="108" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#10B981">DS-KP-001</text>
+    </g>
+    <g transform="translate(260, 152)">
+      <rect x="0" y="0" width="248" height="56" fill="#FFFFFF" stroke="#10B981" stroke-width="2" rx="8"/>
+      <text x="124" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#10B981">DS-KP-002</text>
+    </g>
+
+    <g transform="translate(32, 232)">
+      <circle cx="6" cy="6" r="4" fill="#10B981"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">DS = DataStructure 学科编码</text>
+    </g>
+    <g transform="translate(32, 262)">
+      <circle cx="6" cy="6" r="4" fill="#10B981"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">KP = Knowledge Point 知识点</text>
+    </g>
+    <g transform="translate(32, 292)">
+      <circle cx="6" cy="6" r="4" fill="#10B981"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">序列号  001 / 002 / 003 ...</text>
+    </g>
+    <g transform="translate(32, 322)">
+      <circle cx="6" cy="6" r="4" fill="#10B981"/>
+      <text x="20" y="12" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">跨课程唯一、可追溯</text>
+    </g>
+
+    <line x1="32" y1="372" x2="508" y2="372" stroke="#E5E7EB" stroke-width="1"/>
+    <text x="32" y="406" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#9CA3AF">—  编码 + 名称 共同构成唯一索引</text>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P10 / 13</text>
+</svg>

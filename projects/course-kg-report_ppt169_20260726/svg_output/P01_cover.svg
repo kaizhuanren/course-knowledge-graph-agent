@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="headerGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1565C0"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="bgDecor" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="720" fill="url(#bgDecor)"/>
+
+  <rect x="0" y="0" width="1280" height="8" fill="url(#headerGradient)"/>
+
+  <rect x="80" y="120" width="40" height="40" fill="#1565C0" rx="6"/>
+  <rect x="92" y="132" width="16" height="16" fill="#FFFFFF" rx="2"/>
+
+  <text x="140" y="150" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1565C0">教育智思体平台 · 基础教育智能体</text>
+
+  <line x1="80" y1="200" x2="200" y2="200" stroke="#F59E0B" stroke-width="4"/>
+
+  <text x="80" y="290" font-family="Microsoft YaHei, Arial, sans-serif" font-size="54" font-weight="700" fill="#1F2937">课程知识图谱</text>
+  <text x="80" y="356" font-family="Microsoft YaHei, Arial, sans-serif" font-size="54" font-weight="700" fill="#1565C0">构建智能体</text>
+
+  <text x="80" y="410" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" fill="#4B5563">面向智慧课程建设的知识资产自动构建与治理系统</text>
+
+  <rect x="80" y="500" width="6" height="50" fill="#1565C0"/>
+  <text x="100" y="524" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">汇报人</text>
+  <text x="100" y="548" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">沈思桐</text>
+
+  <rect x="280" y="500" width="6" height="50" fill="#F59E0B"/>
+  <text x="300" y="524" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">版本</text>
+  <text x="300" y="548" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">v1.0 · 2026.07</text>
+
+  <rect x="500" y="500" width="6" height="50" fill="#10B981"/>
+  <text x="520" y="524" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">汇报时长</text>
+  <text x="520" y="548" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">约 10 分钟</text>
+
+  <rect x="680" y="500" width="6" height="50" fill="#0EA5E9"/>
+  <text x="700" y="524" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#4B5563">技术栈</text>
+  <text x="700" y="548" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="600" fill="#1F2937">Vue3 + FastAPI + LLM</text>
+
+  <g transform="translate(960, 200)">
+    <rect x="0" y="0" width="240" height="240" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2" rx="16"/>
+    <circle cx="120" cy="80" r="36" fill="#1565C0"/>
+    <circle cx="120" cy="80" r="20" fill="#FFFFFF"/>
+    <circle cx="60" cy="140" r="14" fill="#0EA5E9"/>
+    <circle cx="120" cy="140" r="14" fill="#1565C0"/>
+    <circle cx="180" cy="140" r="14" fill="#F59E0B"/>
+    <line x1="120" y1="80" x2="60" y2="140" stroke="#1565C0" stroke-width="2"/>
+    <line x1="120" y1="80" x2="120" y2="140" stroke="#1565C0" stroke-width="2"/>
+    <line x1="120" y1="80" x2="180" y2="140" stroke="#1565C0" stroke-width="2"/>
+    <text x="120" y="200" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">Knowledge Graph</text>
+    <text x="120" y="222" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">+ LLM · Agent · RAG</text>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P01 / 14</text>
+</svg>

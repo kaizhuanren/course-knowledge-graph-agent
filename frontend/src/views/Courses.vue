@@ -2,11 +2,12 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
-import { Plus, Search, View } from '@element-plus/icons-vue'
+import { Check, Plus, Promotion, Search, View } from '@element-plus/icons-vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useCourseStore } from '@/stores/course'
 import { formatDate } from '@/utils/format'
 import type { CourseCreate, CourseOut } from '@/types/api'
+import * as graphApi from '@/api/graph'
 
 const courses = useCourseStore()
 const router = useRouter()
@@ -72,6 +73,42 @@ async function removeCourse(course: CourseOut) {
 async function removeCourseRow(row: unknown) {
   await removeCourse(row as CourseOut)
 }
+
+async function approveCourseVersion(course: CourseOut) {
+  if (!course.review_version_id) return
+  await ElMessageBox.confirm(
+    `确认通过「${course.course_name}」当前版本的全部待审核内容？`,
+    '审核通过',
+    { type: 'warning', confirmButtonText: '确认通过' },
+  )
+  const result = await graphApi.approveGraphVersion(course.id, course.review_version_id)
+  ElMessage.success(
+    result.approved_total
+      ? `审核完成，共通过 ${result.approved_total} 项`
+      : '当前版本没有剩余待审核项',
+  )
+  await courses.fetchCourses()
+}
+
+async function publishCourseVersion(course: CourseOut) {
+  if (!course.review_version_id) return
+  await ElMessageBox.confirm(
+    `确认发布「${course.course_name}」的 ${course.review_version_code || '当前版本'}？`,
+    '发布图谱',
+    { type: 'warning', confirmButtonText: '确认发布' },
+  )
+  await graphApi.publishGraph(course.id, course.review_version_id)
+  ElMessage.success('图谱版本已发布')
+  await courses.fetchCourses()
+}
+
+function approveCourseVersionRow(row: unknown) {
+  return approveCourseVersion(row as CourseOut)
+}
+
+function publishCourseVersionRow(row: unknown) {
+  return publishCourseVersion(row as CourseOut)
+}
 </script>
 
 <template>
@@ -113,21 +150,38 @@ async function removeCourseRow(row: unknown) {
         </el-table-column>
         <el-table-column label="当前版本" width="110">
           <template #default="{ row }">
-            <span class="muted">{{ row.active_version_id ? `V${String(row.active_version_id).padStart(3, '0')}` : '—' }}</span>
+            <span class="muted">{{ row.review_version_code || '—' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="110">
-          <template #default>
-            <StatusTag status="pending" />
+          <template #default="{ row }">
+            <StatusTag :status="row.workflow_status || 'draft'" />
           </template>
         </el-table-column>
         <el-table-column label="更新时间" width="180">
           <template #default="{ row }">{{ formatDate(row.updated_at) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="330" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" :icon="View" @click="router.push(`/courses/${row.id}`)">
               进入
+            </el-button>
+            <el-button
+              v-if="['draft', 'waiting_review'].includes(row.workflow_status)"
+              link
+              :icon="Check"
+              @click="approveCourseVersionRow(row)"
+            >
+              审核通过
+            </el-button>
+            <el-button
+              v-if="['draft', 'waiting_review'].includes(row.workflow_status)"
+              link
+              type="success"
+              :icon="Promotion"
+              @click="publishCourseVersionRow(row)"
+            >
+              发布
             </el-button>
             <el-popconfirm title="确认删除该课程？" @confirm="removeCourseRow(row)">
               <template #reference>

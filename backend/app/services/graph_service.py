@@ -476,6 +476,65 @@ def publish_graph(db: Session, user: User, course: Course, version_id: int) -> G
     return version
 
 
+def approve_graph_version(
+    db: Session,
+    user: User,
+    course: Course,
+    version_id: int,
+) -> dict:
+    """Approve every remaining pending entity in a reviewable graph version."""
+    version = require_version(db, course.id, version_id)
+    if version.status not in {"draft", "waiting_review"}:
+        raise HTTPException(status_code=409, detail="GRAPH_VERSION_NOT_REVIEWABLE")
+
+    chapter_count = (
+        db.query(Chapter)
+        .filter(Chapter.version_id == version.id, Chapter.status == "pending")
+        .update({"status": "approved"}, synchronize_session=False)
+    )
+    knowledge_point_count = (
+        db.query(KnowledgePoint)
+        .filter(
+            KnowledgePoint.version_id == version.id,
+            KnowledgePoint.status == "pending",
+            KnowledgePoint.is_deleted.is_(False),
+        )
+        .update({"status": "approved"}, synchronize_session=False)
+    )
+    relation_count = (
+        db.query(KnowledgeRelation)
+        .filter(
+            KnowledgeRelation.version_id == version.id,
+            KnowledgeRelation.status == "pending",
+            KnowledgeRelation.is_deleted.is_(False),
+        )
+        .update({"status": "approved"}, synchronize_session=False)
+    )
+    version.status = "waiting_review"
+    counts = {
+        "chapters": int(chapter_count),
+        "knowledge_points": int(knowledge_point_count),
+        "relations": int(relation_count),
+    }
+    audit(
+        db,
+        user.id,
+        "approve_graph_version",
+        course.id,
+        "graph_version",
+        version.id,
+        after=counts,
+    )
+    db.commit()
+    validate_graph(db, course.id, version.id)
+    return {
+        "version_id": version.id,
+        "status": version.status,
+        "approved": counts,
+        "approved_total": sum(counts.values()),
+    }
+
+
 def activate_graph_version(db: Session, user: User, course: Course, version_id: int) -> GraphVersion:
     version = latest_version(db, course.id, version_id)
     if version is None:

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Calendar, View } from '@element-plus/icons-vue'
+import { Calendar, Check, Promotion, View } from '@element-plus/icons-vue'
 import type { CourseOut, GraphVersionOut } from '@/types/api'
 
 const props = defineProps<{
@@ -13,6 +13,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'action', key: string): void
   (e: 'version-change', id: number): void
+  (e: 'approve', id: number): void
   (e: 'publish', id: number): void
   (e: 'activate', id: number): void
 }>()
@@ -95,7 +96,16 @@ const selectedVersion = computed(() => props.versions?.find((item) => item.id ==
         </el-select>
         <el-button
           v-if="selectedVersion && ['draft', 'waiting_review'].includes(selectedVersion.status)"
+          :icon="Check"
+          :disabled="!pendingCount"
+          @click="emit('approve', selectedVersion.id)"
+        >
+          {{ pendingCount ? `审核通过（${pendingCount}）` : '审核已完成' }}
+        </el-button>
+        <el-button
+          v-if="selectedVersion && ['draft', 'waiting_review'].includes(selectedVersion.status)"
           type="success"
+          :icon="Promotion"
           @click="emit('publish', selectedVersion.id)"
         >
           发布此版本

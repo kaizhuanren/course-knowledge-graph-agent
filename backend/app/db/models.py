@@ -286,6 +286,7 @@ class AgentConfig(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     code: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    agent_type: Mapped[str] = mapped_column(String(32), default="build", index=True)
     name: Mapped[str] = mapped_column(String(128))
     description: Mapped[str] = mapped_column(Text)
     version: Mapped[str] = mapped_column(String(32), default="v1.0.0")
@@ -293,6 +294,7 @@ class AgentConfig(Base, TimestampMixin):
     prompt_template: Mapped[str] = mapped_column(Text, default="")
     capabilities_json: Mapped[str] = mapped_column(Text, default="[]")
     options_json: Mapped[str] = mapped_column(Text, default="{}")
+    is_builtin: Mapped[bool] = mapped_column(Boolean, default=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     usage_count: Mapped[int] = mapped_column(Integer, default=0)
@@ -331,6 +333,34 @@ class QualityIssue(Base):
     entity_type: Mapped[str] = mapped_column(String(32), nullable=True)
     entity_id: Mapped[int] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class DuplicatePairReview(Base):
+    __tablename__ = "duplicate_pair_reviews"
+    __table_args__ = (
+        UniqueConstraint(
+            "version_id",
+            "left_kp_id",
+            "right_kp_id",
+            name="uniq_duplicate_pair_review",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"), index=True)
+    version_id: Mapped[int] = mapped_column(ForeignKey("graph_versions.id"), index=True)
+    left_kp_id: Mapped[int] = mapped_column(Integer, index=True)
+    right_kp_id: Mapped[int] = mapped_column(Integer, index=True)
+    decision: Mapped[str] = mapped_column(String(32))
+    confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    model_name: Mapped[str] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+    )
 
 
 class ExportJob(Base):

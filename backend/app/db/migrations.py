@@ -4,6 +4,10 @@ from app.db.session import engine
 
 
 MIGRATIONS = {
+    "agent_configs": {
+        "agent_type": "VARCHAR(32) NOT NULL DEFAULT 'build'",
+        "is_builtin": "BOOLEAN NOT NULL DEFAULT 1",
+    },
     "document_chunks": {
         "element_id": "INTEGER",
     },
@@ -39,5 +43,11 @@ def migrate_schema() -> None:
             text(
                 "INSERT OR IGNORE INTO schema_migrations(version) "
                 "VALUES ('20260719_document_elements')"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT OR IGNORE INTO schema_migrations(version) "
+                "VALUES ('20260727_agent_types')"
             )
         )

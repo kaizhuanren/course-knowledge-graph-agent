@@ -10,16 +10,19 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
+from app.core.config import settings
 from app.db.models import (
     BuildTask,
     Chapter,
     Course,
     Document,
     DocumentChunk,
+    DuplicatePairReview,
     EvidenceLink,
     GraphVersion,
     KnowledgePoint,
     KnowledgeRelation,
+    LLMConfig,
     QualityIssue,
     QualityReport,
     TaskEvent,
@@ -310,8 +313,8 @@ async def _llm_extract_kps(
 
     # 一次送 20 个 chunk 给 LLM（百炼 Embedding/Chat 单批上限），减少总批数
     batch_size = 20
-    # 5 路并发，避免限流 + 充分利用 SSE/异步
-    concurrency = 5
+    # Flash 模型主要耗时在服务端推理，允许通过环境变量拉高并发。
+    concurrency = settings.llm_extraction_concurrency
     semaphore = asyncio.Semaphore(concurrency)
     # 阈值转字符串用于 prompt（避免 0.85 显示成 0.8500000001）
     threshold_str = f"{auto_approve_threshold:.2f}".rstrip("0").rstrip(".")
@@ -421,14 +424,14 @@ async def _llm_verify_terms(
     task: BuildTask = None,
     chapter_text_by_id: Optional[Dict[int, str]] = None,
 ) -> Dict[int, dict]:
-    """2 次评估：批量 LLM 校验（每批 10 条 KP，5 路并发）。
+    """2 次评估：批量 LLM 校验（每批 8 条 KP，可配置并发）。
     如果传了 chapter_text_by_id，则使用章节全文作为上下文（第二次校验）。
     返回 {原始 term 序号: {keep: bool, confidence: float, reason: str}}"""
     if not terms:
         return {}
     resolved = resolve_config(db, "chat", model_config_id)
     client = OpenAICompatibleClient(resolved)
-    semaphore = asyncio.Semaphore(5)
+    semaphore = asyncio.Semaphore(settings.llm_verify_concurrency)
     chunk_by_id = {c.id: c for c in chunks}
     batch_size = 8  # 章节模式上下文更长，缩小批次
 
@@ -567,7 +570,7 @@ async def _llm_dedupe_kps(
         return []
     resolved = resolve_config(db, "chat", model_config_id)
     client = OpenAICompatibleClient(resolved)
-    semaphore = asyncio.Semaphore(5)
+    semaphore = asyncio.Semaphore(settings.llm_dedup_concurrency)
 
     async def dedup_batch(batch: List[KnowledgePoint]) -> List[Dict[str, Any]]:
         async with semaphore:
@@ -643,10 +646,13 @@ def _apply_kp_merge(
     keep: KnowledgePoint,
     remove: KnowledgePoint,
     reason: str = "",
+    commit: bool = True,
 ) -> Dict[str, Any]:
     """把 remove KP 合并到 keep KP：转移关系、转移证据、标记 remove 为 merged。"""
     transferred_rels = 0
-    # 让 SQLAlchemy 看到最新的 DB 状态（避免 identity map 缓存）
+    # Preserve earlier batched merges before refreshing the identity map.
+    # Calling expire_all() with pending changes would silently discard them.
+    db.flush()
     db.expire_all()
     # 转移 remove 的关系：指向 remove 的，改为指向 keep（去重）
     rels_with_remove = db.execute(
@@ -661,6 +667,13 @@ def _apply_kp_merge(
     ).scalars().all()
     for rel in rels_with_remove:
         rel_id = rel.id
+        if (
+            rel.source_type == "knowledge_point"
+            and rel.target_type == "knowledge_point"
+            and {rel.source_id, rel.target_id} == {keep.id, remove.id}
+        ):
+            rel.is_deleted = True
+            continue
         if rel.source_id == remove.id:
             # 看看 keep 是不是已经有相同关系（不包含自己）
             dup = db.execute(
@@ -745,7 +758,8 @@ def _apply_kp_merge(
     if remove.definition and len(remove.definition) > len(keep.definition or ""):
         keep.definition = remove.definition
 
-    db.commit()
+    if commit:
+        db.commit()
     return {"transferred_rels": transferred_rels, "ev_transferred": len(evidence_links)}
 
 
@@ -1086,7 +1100,17 @@ async def run_build_task(task_id: int) -> None:
                 )
 
         # 对所有仍 pending 的 KP 做 LLM 二次评估（含全文上下文）
-        if options["extract"] and auto_approve_threshold > 0:
+        has_chat_model = bool(
+            task.model_config_id
+            or settings.qwen_api_key
+            or db.execute(
+                select(LLMConfig.id).where(
+                    LLMConfig.capability == "chat",
+                    LLMConfig.is_active == True,
+                ).limit(1)
+            ).scalar_one_or_none()
+        )
+        if options["extract"] and auto_approve_threshold > 0 and has_chat_model:
             pending_kps = db.execute(
                 select(KnowledgePoint).where(
                     KnowledgePoint.version_id == version.id,
@@ -1510,6 +1534,68 @@ async def run_build_task(task_id: int) -> None:
         db.close()
 
 
+def _pair_key(left_id: int, right_id: int) -> Tuple[int, int]:
+    return (left_id, right_id) if left_id < right_id else (right_id, left_id)
+
+
+def _reviewed_distinct_pairs(db: Session, version_id: int) -> Set[Tuple[int, int]]:
+    rows = db.execute(
+        select(DuplicatePairReview).where(
+            DuplicatePairReview.version_id == version_id,
+            DuplicatePairReview.decision == "distinct",
+        )
+    ).scalars().all()
+    return {_pair_key(row.left_kp_id, row.right_kp_id) for row in rows}
+
+
+def _duplicate_candidates(
+    kps: List[KnowledgePoint],
+    ignored_pairs: Optional[Set[Tuple[int, int]]] = None,
+) -> List[Tuple[KnowledgePoint, KnowledgePoint, float, float, str]]:
+    """Return plausible duplicate pairs while preserving semantic review results."""
+    ignored = ignored_pairs or set()
+    candidates: List[Tuple[KnowledgePoint, KnowledgePoint, float, float, str]] = []
+    for index, left in enumerate(kps):
+        for right in kps[index + 1:]:
+            if _pair_key(left.id, right.id) in ignored:
+                continue
+            if left.normalized_name == right.normalized_name:
+                candidates.append((left, right, 1.0, 1.0, "medium"))
+                continue
+            name_similarity = SequenceMatcher(
+                None,
+                left.normalized_name,
+                right.normalized_name,
+            ).ratio()
+            if name_similarity < 0.72:
+                continue
+            left_definition = (left.definition or "").strip()
+            right_definition = (right.definition or "").strip()
+            definition_similarity = 0.0
+            if left_definition and right_definition:
+                definition_similarity = SequenceMatcher(
+                    None,
+                    left_definition[:200],
+                    right_definition[:200],
+                ).ratio()
+            if not left_definition or not right_definition:
+                severity = "low"
+            elif definition_similarity >= 0.6:
+                severity = "medium"
+            else:
+                continue
+            candidates.append(
+                (
+                    left,
+                    right,
+                    name_similarity,
+                    definition_similarity,
+                    severity,
+                )
+            )
+    return candidates
+
+
 def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_threshold: float = 0.6) -> QualityReport:
     old_reports = db.execute(select(QualityReport).where(QualityReport.version_id == version_id)).scalars().all()
     for report in old_reports:
@@ -1527,11 +1613,12 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
         select(KnowledgeRelation).where(KnowledgeRelation.course_id == course_id, KnowledgeRelation.version_id == version_id, KnowledgeRelation.is_deleted == False)
     ).scalars().all()
 
-    by_name: Dict[str, List[KnowledgePoint]] = {}
-    for kp in kps:
-        by_name.setdefault(kp.normalized_name, []).append(kp)
-        if kp.status == "merged":
-            continue
+    active_kps = [
+        kp
+        for kp in kps
+        if kp.status in {"pending", "approved"}
+    ]
+    for kp in active_kps:
         evidence_count = db.scalar(
             select(func.count(EvidenceLink.id)).where(EvidenceLink.entity_type == "knowledge_point", EvidenceLink.entity_id == kp.id)
         ) or 0
@@ -1539,26 +1626,25 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
             issues.append(("no_evidence_kp", "high", "知识点 {} 缺少证据".format(kp.kp_code), "knowledge_point", kp.id))
         if kp.confidence < low_confidence_threshold:
             issues.append(("low_confidence_kp", "low", "知识点 {} 置信度较低".format(kp.kp_code), "knowledge_point", kp.id))
-    active_kps = [k for k in kps if k.status != "merged"]
-    for name, duplicates in by_name.items():
-        active_dups = [d for d in duplicates if d.status != "merged"]
-        if len(active_dups) > 1:
-            issues.append(("duplicate_knowledge_point", "medium", "知识点 {} 存在重复候选".format(name), "knowledge_point", active_dups[0].id))
-    for index, left in enumerate(active_kps):
-        for right in active_kps[index + 1:]:
-            if left.normalized_name == right.normalized_name:
-                continue
-            similarity = SequenceMatcher(None, left.normalized_name, right.normalized_name).ratio()
-            if similarity >= 0.72:
-                issues.append(
-                    (
-                        "duplicate_knowledge_point",
-                        "medium",
-                        "知识点 {} 与 {} 疑似重复（{:.0%}）".format(left.name, right.name, similarity),
-                        "knowledge_point",
-                        left.id,
-                    )
-                )
+    reviewed_distinct = _reviewed_distinct_pairs(db, version_id)
+    for left, right, name_similarity, definition_similarity, severity in _duplicate_candidates(
+        active_kps,
+        reviewed_distinct,
+    ):
+        issues.append(
+            (
+                "duplicate_knowledge_point",
+                severity,
+                "知识点 {} 与 {} 疑似重复（名称={:.0%}, 定义={:.0%}）".format(
+                    left.name,
+                    right.name,
+                    name_similarity,
+                    definition_similarity,
+                ),
+                "knowledge_point",
+                left.id,
+            )
+        )
 
     kp_rel_ids = set()
     graph: Dict[int, List[int]] = {}
@@ -1573,8 +1659,8 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
         if rel.relation_type == "PREREQUISITE_OF" and rel.source_type == "knowledge_point" and rel.target_type == "knowledge_point":
             graph.setdefault(rel.source_id, []).append(rel.target_id)
 
-    for kp in kps:
-        if kp.id not in kp_rel_ids and kp.status != "merged":
+    for kp in active_kps:
+        if kp.id not in kp_rel_ids:
             issues.append(("isolated_knowledge_point", "low", "知识点 {} 缺少知识点关系".format(kp.kp_code), "knowledge_point", kp.id))
 
     def has_cycle() -> bool:
@@ -1598,11 +1684,11 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
     if has_cycle():
         issues.append(("prerequisite_cycle", "high", "PREREQUISITE_OF 存在环路", "relation", None))
 
-    if not kps:
+    if not active_kps:
         score = 0
     else:
         # 改进评分公式：用 issue 数量 / 总实体数 当作扣分比例（更线性）
-        total_entities = len(kps) + len(relations)
+        total_entities = len(active_kps) + len(relations)
         if total_entities == 0:
             score = 100
         else:
@@ -1613,7 +1699,7 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
         course_id=course_id,
         version_id=version_id,
         score=score,
-        summary_json=dumps({"issue_count": len(issues), "knowledge_point_count": len(kps), "relation_count": len(relations)}),
+        summary_json=dumps({"issue_count": len(issues), "knowledge_point_count": len(active_kps), "relation_count": len(relations)}),
     )
     db.add(report)
     db.flush()
@@ -1622,3 +1708,777 @@ def validate_graph(db: Session, course_id: int, version_id: int, low_confidence_
     db.commit()
     db.refresh(report)
     return report
+
+
+def _quality_issues(db: Session, report_id: int) -> List[QualityIssue]:
+    return db.execute(
+        select(QualityIssue).where(QualityIssue.report_id == report_id)
+    ).scalars().all()
+
+
+def classify_issues_for_repair(issues: Iterable[QualityIssue]) -> Dict[str, List[dict]]:
+    auto_actions = {
+        "duplicate_knowledge_point": "llm_review_duplicate",
+        "isolated_knowledge_point": "llm_connect",
+        "no_evidence_relation": "backfill_evidence",
+        "prerequisite_cycle": "break_cycle",
+        "no_evidence_kp": "drop_unsubstantiated_orphan",
+    }
+    result: Dict[str, List[dict]] = {"auto_fixable": [], "needs_human": []}
+    for issue in issues:
+        item = {
+            "type": issue.issue_type,
+            "severity": issue.severity,
+            "message": issue.message,
+            "entity_type": issue.entity_type,
+            "entity_id": issue.entity_id,
+        }
+        action = auto_actions.get(issue.issue_type)
+        if action:
+            item["action"] = action
+            result["auto_fixable"].append(item)
+        else:
+            result["needs_human"].append(item)
+    return result
+
+
+def _json_content(text: str) -> Any:
+    value = (text or "").strip()
+    if value.startswith("```json"):
+        value = value[7:]
+    elif value.startswith("```"):
+        value = value[3:]
+    if value.endswith("```"):
+        value = value[:-3]
+    return loads(value.strip(), [])
+
+
+def _upsert_duplicate_review(
+    db: Session,
+    course_id: int,
+    version_id: int,
+    left_id: int,
+    right_id: int,
+    decision: str,
+    confidence: float,
+    reason: str,
+    model_name: str,
+) -> None:
+    left_id, right_id = _pair_key(left_id, right_id)
+    review = db.execute(
+        select(DuplicatePairReview).where(
+            DuplicatePairReview.version_id == version_id,
+            DuplicatePairReview.left_kp_id == left_id,
+            DuplicatePairReview.right_kp_id == right_id,
+        )
+    ).scalars().first()
+    if review is None:
+        review = DuplicatePairReview(
+            course_id=course_id,
+            version_id=version_id,
+            left_kp_id=left_id,
+            right_kp_id=right_id,
+        )
+        db.add(review)
+    review.decision = decision
+    review.confidence = confidence
+    review.reason = reason[:500]
+    review.model_name = model_name
+
+
+async def _llm_review_duplicate_candidates(
+    db: Session,
+    course: Course,
+    version_id: int,
+    model_config_id: Optional[int],
+    requested_by: Optional[int],
+    limit: int = 500,
+) -> Dict[str, Any]:
+    active_kps = db.execute(
+        select(KnowledgePoint).where(
+            KnowledgePoint.version_id == version_id,
+            KnowledgePoint.is_deleted == False,
+            KnowledgePoint.status.in_(["pending", "approved"]),
+        )
+    ).scalars().all()
+    ignored = _reviewed_distinct_pairs(db, version_id)
+    candidates = _duplicate_candidates(active_kps, ignored)[:limit]
+    if not candidates:
+        return {"reviewed": 0, "merged": 0, "distinct": 0, "model_name": None}
+
+    resolved = resolve_config(db, "chat", model_config_id)
+    client = OpenAICompatibleClient(resolved)
+    semaphore = asyncio.Semaphore(settings.llm_repair_concurrency)
+    batches = [candidates[index:index + 12] for index in range(0, len(candidates), 12)]
+
+    async def review_batch(batch):
+        async with semaphore:
+            items = []
+            valid_pairs = {}
+            for left, right, name_similarity, definition_similarity, _ in batch:
+                pair_id = "{}:{}".format(*_pair_key(left.id, right.id))
+                valid_pairs[pair_id] = (left.id, right.id)
+                items.append({
+                    "pair_id": pair_id,
+                    "left": {"name": left.name, "definition": (left.definition or "")[:350]},
+                    "right": {"name": right.name, "definition": (right.definition or "")[:350]},
+                    "lexical_similarity": round(name_similarity, 3),
+                    "definition_similarity": round(definition_similarity, 3),
+                })
+            messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "你是课程知识图谱去重审核员。严格区分同义重复和相关但不同的概念。"
+                        "遍历次序、左右方向、插入与删除、栈与队列、前驱与后继等对立或并列概念必须判 distinct。"
+                        "只输出 JSON 数组，不输出推理过程。"
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        "逐对判断是否表示完全相同、可以安全合并的知识点：\n"
+                        + json.dumps(items, ensure_ascii=False)
+                        + '\n返回 [{"pair_id":"1:2","decision":"duplicate|distinct",'
+                        '"confidence":0.0,"reason":"简短理由"}]。每个 pair_id 必须返回一次。'
+                    ),
+                },
+            ]
+            try:
+                response = await client.complete(
+                    messages,
+                    db,
+                    user_id=requested_by,
+                    course_id=course.id,
+                    module_name="auto_repair_duplicate",
+                )
+                parsed = _json_content(response.content)
+            except Exception:
+                return []
+            output = []
+            if not isinstance(parsed, list):
+                return output
+            for item in parsed:
+                if not isinstance(item, dict):
+                    continue
+                pair_id = str(item.get("pair_id", ""))
+                if pair_id not in valid_pairs:
+                    continue
+                decision = str(item.get("decision", "")).lower()
+                if decision not in {"duplicate", "distinct"}:
+                    continue
+                try:
+                    confidence = max(0.0, min(1.0, float(item.get("confidence", 0))))
+                except (TypeError, ValueError):
+                    confidence = 0.0
+                output.append({
+                    "ids": valid_pairs[pair_id],
+                    "decision": decision,
+                    "confidence": confidence,
+                    "reason": str(item.get("reason", ""))[:500],
+                })
+            return output
+
+    decisions = []
+    for future in asyncio.as_completed(
+        [asyncio.create_task(review_batch(batch)) for batch in batches]
+    ):
+        decisions.extend(await future)
+
+    merged = 0
+    distinct = 0
+    reviewed = 0
+    for decision in decisions:
+        left_id, right_id = decision["ids"]
+        confidence = decision["confidence"]
+        verdict = decision["decision"]
+        if verdict == "distinct" and confidence >= 0.6:
+            _upsert_duplicate_review(
+                db,
+                course.id,
+                version_id,
+                left_id,
+                right_id,
+                verdict,
+                confidence,
+                decision["reason"],
+                resolved.model_name,
+            )
+            distinct += 1
+            reviewed += 1
+            continue
+        if verdict != "duplicate" or confidence < 0.8:
+            continue
+        left = db.get(KnowledgePoint, left_id)
+        right = db.get(KnowledgePoint, right_id)
+        if (
+            left is None
+            or right is None
+            or left.status not in {"pending", "approved"}
+            or right.status not in {"pending", "approved"}
+        ):
+            continue
+        keep, remove = (
+            (left, right)
+            if (left.confidence or 0, len(left.definition or "")) >=
+               (right.confidence or 0, len(right.definition or ""))
+            else (right, left)
+        )
+        _upsert_duplicate_review(
+            db,
+            course.id,
+            version_id,
+            left_id,
+            right_id,
+            verdict,
+            confidence,
+            decision["reason"],
+            resolved.model_name,
+        )
+        _apply_kp_merge(
+            db,
+            keep,
+            remove,
+            "DeepSeek 自动去重：{}".format(decision["reason"]),
+            commit=False,
+        )
+        merged += 1
+        reviewed += 1
+    db.commit()
+    return {
+        "reviewed": reviewed,
+        "merged": merged,
+        "distinct": distinct,
+        "model_name": resolved.model_name,
+    }
+
+
+def _merge_exact_duplicates(db: Session, version_id: int) -> int:
+    kps = db.execute(
+        select(KnowledgePoint).where(
+            KnowledgePoint.version_id == version_id,
+            KnowledgePoint.is_deleted == False,
+            KnowledgePoint.status.in_(["pending", "approved"]),
+        )
+    ).scalars().all()
+    groups: Dict[str, List[KnowledgePoint]] = {}
+    for kp in kps:
+        groups.setdefault(kp.normalized_name, []).append(kp)
+    merged = 0
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        group.sort(
+            key=lambda kp: ((kp.confidence or 0), len(kp.definition or "")),
+            reverse=True,
+        )
+        keep = group[0]
+        for remove in group[1:]:
+            _apply_kp_merge(db, keep, remove, "规范化名称完全相同", commit=False)
+            merged += 1
+    if merged:
+        db.commit()
+    return merged
+
+
+def _active_kp_relations(db: Session, version_id: int) -> List[KnowledgeRelation]:
+    return db.execute(
+        select(KnowledgeRelation).where(
+            KnowledgeRelation.version_id == version_id,
+            KnowledgeRelation.is_deleted == False,
+            KnowledgeRelation.source_type == "knowledge_point",
+            KnowledgeRelation.target_type == "knowledge_point",
+        )
+    ).scalars().all()
+
+
+async def _llm_connect_isolated_kps(
+    db: Session,
+    course: Course,
+    version_id: int,
+    model_config_id: Optional[int],
+    requested_by: Optional[int],
+    limit: int = 1000,
+) -> Dict[str, Any]:
+    kps = db.execute(
+        select(KnowledgePoint).where(
+            KnowledgePoint.version_id == version_id,
+            KnowledgePoint.is_deleted == False,
+            KnowledgePoint.status.in_(["pending", "approved"]),
+        ).order_by(KnowledgePoint.chapter_id, KnowledgePoint.id)
+    ).scalars().all()
+    if len(kps) < 2:
+        return {"fixed": 0, "llm_fixed": 0, "fallback_fixed": 0, "model_name": None}
+    relations = _active_kp_relations(db, version_id)
+    connected_ids = {
+        entity_id
+        for relation in relations
+        for entity_id in (relation.source_id, relation.target_id)
+    }
+    isolated = [kp for kp in kps if kp.id not in connected_ids][:limit]
+    if not isolated:
+        return {"fixed": 0, "llm_fixed": 0, "fallback_fixed": 0, "model_name": None}
+
+    resolved = resolve_config(db, "chat", model_config_id)
+    client = OpenAICompatibleClient(resolved)
+    semaphore = asyncio.Semaphore(settings.llm_repair_concurrency)
+    by_chapter: Dict[Optional[int], List[KnowledgePoint]] = {}
+    for kp in kps:
+        by_chapter.setdefault(kp.chapter_id, []).append(kp)
+    batches = [isolated[index:index + 20] for index in range(0, len(isolated), 20)]
+
+    async def connect_batch(batch):
+        async with semaphore:
+            chapter_ids = {kp.chapter_id for kp in batch}
+            pool = [
+                kp
+                for chapter_id in chapter_ids
+                for kp in by_chapter.get(chapter_id, [])
+            ]
+            if len(pool) < 2:
+                pool = kps
+            pool = pool[:80]
+            source_ids = {kp.id for kp in batch}
+            candidate_ids = {kp.id for kp in pool}
+            prompt_data = {
+                "sources": [
+                    {"id": kp.id, "name": kp.name, "definition": (kp.definition or "")[:180]}
+                    for kp in batch
+                ],
+                "candidates": [
+                    {"id": kp.id, "name": kp.name}
+                    for kp in pool
+                ],
+            }
+            messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "你是课程知识图谱关系修复器。为每个孤立知识点选择语义最相关的另一个知识点。"
+                        "只建立 RELATED_TO，禁止自环；每个 source 必须返回一次。只输出 JSON 数组。"
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        json.dumps(prompt_data, ensure_ascii=False)
+                        + '\n返回 [{"source_id":1,"target_id":2,"confidence":0.0,'
+                        '"reason":"简短关系说明"}]。'
+                    ),
+                },
+            ]
+            try:
+                response = await client.complete(
+                    messages,
+                    db,
+                    user_id=requested_by,
+                    course_id=course.id,
+                    module_name="auto_repair_relation",
+                )
+                parsed = _json_content(response.content)
+            except Exception:
+                return []
+            if not isinstance(parsed, list):
+                return []
+            suggestions = []
+            for item in parsed:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    source_id = int(item.get("source_id"))
+                    target_id = int(item.get("target_id"))
+                    confidence = max(0.0, min(1.0, float(item.get("confidence", 0.7))))
+                except (TypeError, ValueError):
+                    continue
+                if (
+                    source_id not in source_ids
+                    or target_id not in candidate_ids
+                    or source_id == target_id
+                ):
+                    continue
+                suggestions.append({
+                    "source_id": source_id,
+                    "target_id": target_id,
+                    "confidence": confidence,
+                    "reason": str(item.get("reason", ""))[:300],
+                })
+            return suggestions
+
+    suggestions = []
+    for future in asyncio.as_completed(
+        [asyncio.create_task(connect_batch(batch)) for batch in batches]
+    ):
+        suggestions.extend(await future)
+    suggested_source_ids = {item["source_id"] for item in suggestions}
+    missing_sources = [kp for kp in isolated if kp.id not in suggested_source_ids]
+    if missing_sources:
+        retry_batches = [
+            missing_sources[index:index + 10]
+            for index in range(0, len(missing_sources), 10)
+        ]
+        for future in asyncio.as_completed(
+            [asyncio.create_task(connect_batch(batch)) for batch in retry_batches]
+        ):
+            suggestions.extend(await future)
+
+    kp_by_id = {kp.id: kp for kp in kps}
+    evidence_by_kp: Dict[int, EvidenceLink] = {}
+    for evidence in db.execute(
+        select(EvidenceLink).where(
+            EvidenceLink.version_id == version_id,
+            EvidenceLink.entity_type == "knowledge_point",
+        ).order_by(EvidenceLink.id)
+    ).scalars():
+        evidence_by_kp.setdefault(evidence.entity_id, evidence)
+    existing_keys = {
+        (relation.source_id, relation.target_id, relation.relation_type)
+        for relation in relations
+    }
+    fixed_sources: Set[int] = set()
+    llm_fixed = 0
+
+    def add_relation(source: KnowledgePoint, target: KnowledgePoint, confidence: float, reason: str) -> bool:
+        key = (source.id, target.id, "RELATED_TO")
+        if source.id == target.id or key in existing_keys:
+            return False
+        relation = KnowledgeRelation(
+            relation_code=next_code(db, course, "REL"),
+            course_id=course.id,
+            version_id=version_id,
+            source_type="knowledge_point",
+            source_id=source.id,
+            source_code=source.kp_code,
+            target_type="knowledge_point",
+            target_id=target.id,
+            target_code=target.kp_code,
+            relation_type="RELATED_TO",
+            description=reason or "DeepSeek 自动修复孤立节点",
+            confidence=confidence,
+            status="approved",
+            created_by_agent="auto_repair:{}".format(resolved.model_name),
+        )
+        db.add(relation)
+        db.flush()
+        source_evidence = evidence_by_kp.get(source.id) or evidence_by_kp.get(target.id)
+        if source_evidence:
+            db.add(EvidenceLink(
+                course_id=course.id,
+                version_id=version_id,
+                entity_type="relation",
+                entity_id=relation.id,
+                document_id=source_evidence.document_id,
+                chunk_id=source_evidence.chunk_id,
+                element_id=source_evidence.element_id,
+                asset_id=source_evidence.asset_id,
+                quote=source_evidence.quote,
+                confidence=min(source_evidence.confidence or 0.7, confidence),
+            ))
+        existing_keys.add(key)
+        fixed_sources.add(source.id)
+        return True
+
+    for suggestion in suggestions:
+        source = kp_by_id.get(suggestion["source_id"])
+        target = kp_by_id.get(suggestion["target_id"])
+        if source and target and source.id not in fixed_sources:
+            if add_relation(
+                source,
+                target,
+                suggestion["confidence"],
+                suggestion["reason"],
+            ):
+                llm_fixed += 1
+
+    fallback_fixed = 0
+    for source in isolated:
+        if source.id in fixed_sources:
+            continue
+        candidates = [
+            kp
+            for kp in by_chapter.get(source.chapter_id, [])
+            if kp.id != source.id
+        ] or [kp for kp in kps if kp.id != source.id]
+        target = max(
+            candidates,
+            key=lambda kp: SequenceMatcher(
+                None,
+                source.normalized_name,
+                kp.normalized_name,
+            ).ratio(),
+        )
+        if add_relation(source, target, 0.65, "规则兜底：同章节语义相近"):
+            fallback_fixed += 1
+    db.commit()
+    return {
+        "fixed": llm_fixed + fallback_fixed,
+        "llm_fixed": llm_fixed,
+        "fallback_fixed": fallback_fixed,
+        "model_name": resolved.model_name,
+    }
+
+
+def _backfill_relation_evidence(db: Session, version_id: int, limit: int = 2000) -> int:
+    relation_ids_with_evidence = set(
+        db.execute(
+            select(EvidenceLink.entity_id).where(
+                EvidenceLink.version_id == version_id,
+                EvidenceLink.entity_type == "relation",
+            )
+        ).scalars()
+    )
+    evidence_by_entity: Dict[Tuple[str, int], EvidenceLink] = {}
+    for evidence in db.execute(
+        select(EvidenceLink).where(EvidenceLink.version_id == version_id).order_by(EvidenceLink.id)
+    ).scalars():
+        evidence_by_entity.setdefault((evidence.entity_type, evidence.entity_id), evidence)
+    relations = db.execute(
+        select(KnowledgeRelation).where(
+            KnowledgeRelation.version_id == version_id,
+            KnowledgeRelation.is_deleted == False,
+            KnowledgeRelation.relation_type != "CONTAINS",
+        )
+    ).scalars().all()
+    filled = 0
+    for relation in relations:
+        if relation.id in relation_ids_with_evidence or filled >= limit:
+            continue
+        evidence = (
+            evidence_by_entity.get((relation.source_type, relation.source_id))
+            or evidence_by_entity.get((relation.target_type, relation.target_id))
+        )
+        if evidence is None:
+            continue
+        db.add(EvidenceLink(
+            course_id=relation.course_id,
+            version_id=version_id,
+            entity_type="relation",
+            entity_id=relation.id,
+            document_id=evidence.document_id,
+            chunk_id=evidence.chunk_id,
+            element_id=evidence.element_id,
+            asset_id=evidence.asset_id,
+            quote=evidence.quote,
+            confidence=min(evidence.confidence or 0.7, relation.confidence or 0.7),
+        ))
+        filled += 1
+    if filled:
+        db.commit()
+    return filled
+
+
+def _break_prerequisite_cycles(db: Session, version_id: int) -> int:
+    broken = 0
+    while True:
+        relations = db.execute(
+            select(KnowledgeRelation).where(
+                KnowledgeRelation.version_id == version_id,
+                KnowledgeRelation.is_deleted == False,
+                KnowledgeRelation.relation_type == "PREREQUISITE_OF",
+                KnowledgeRelation.source_type == "knowledge_point",
+                KnowledgeRelation.target_type == "knowledge_point",
+            )
+        ).scalars().all()
+        outgoing: Dict[int, List[KnowledgeRelation]] = {}
+        for relation in relations:
+            outgoing.setdefault(relation.source_id, []).append(relation)
+        visiting: Set[int] = set()
+        visited: Set[int] = set()
+        path: List[KnowledgeRelation] = []
+        cycle: List[KnowledgeRelation] = []
+
+        def dfs(node_id: int) -> bool:
+            if node_id in visited:
+                return False
+            visiting.add(node_id)
+            for relation in outgoing.get(node_id, []):
+                if relation.target_id in visiting:
+                    start = next(
+                        (
+                            index
+                            for index, edge in enumerate(path)
+                            if edge.source_id == relation.target_id
+                        ),
+                        0,
+                    )
+                    cycle.extend(path[start:] + [relation])
+                    return True
+                path.append(relation)
+                if dfs(relation.target_id):
+                    return True
+                path.pop()
+            visiting.discard(node_id)
+            visited.add(node_id)
+            return False
+
+        found = any(dfs(node_id) for node_id in list(outgoing) if node_id not in visited)
+        if not found or not cycle:
+            break
+        weakest = min(cycle, key=lambda relation: (relation.confidence or 0, -relation.id))
+        weakest.is_deleted = True
+        broken += 1
+        db.flush()
+    if broken:
+        db.commit()
+    return broken
+
+
+def _drop_unsubstantiated_orphans(db: Session, version_id: int) -> int:
+    evidence_ids = set(
+        db.execute(
+            select(EvidenceLink.entity_id).where(
+                EvidenceLink.version_id == version_id,
+                EvidenceLink.entity_type == "knowledge_point",
+            )
+        ).scalars()
+    )
+    connected_ids = {
+        entity_id
+        for relation in _active_kp_relations(db, version_id)
+        for entity_id in (relation.source_id, relation.target_id)
+    }
+    candidates = db.execute(
+        select(KnowledgePoint).where(
+            KnowledgePoint.version_id == version_id,
+            KnowledgePoint.is_deleted == False,
+            KnowledgePoint.status == "pending",
+            KnowledgePoint.confidence < 0.35,
+        )
+    ).scalars().all()
+    dropped = 0
+    for kp in candidates:
+        if kp.id in evidence_ids or kp.id in connected_ids:
+            continue
+        kp.is_deleted = True
+        dropped += 1
+    if dropped:
+        db.commit()
+    return dropped
+
+
+async def auto_repair_version(
+    db: Session,
+    course_id: int,
+    version_id: int,
+    max_rounds: int = 8,
+    target_issue_count: int = 9,
+    model_config_id: Optional[int] = None,
+    requested_by: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Iterate DeepSeek review + deterministic structural repair until <10 issues."""
+    course = db.get(Course, course_id)
+    version = db.get(GraphVersion, version_id)
+    if course is None or version is None or version.course_id != course_id:
+        raise HTTPException(status_code=404, detail="GRAPH_VERSION_NOT_FOUND")
+    max_rounds = max(1, min(10, max_rounds))
+    target_issue_count = max(0, min(1000, target_issue_count))
+    history: List[dict] = []
+    model_name = None
+    previous_issue_count: Optional[int] = None
+
+    def goal_reached(issues: List[QualityIssue]) -> bool:
+        return (
+            len(issues) <= target_issue_count
+            and not any(issue.severity == "high" for issue in issues)
+        )
+
+    for round_index in range(1, max_rounds + 1):
+        before_report = validate_graph(db, course_id, version_id)
+        before_issues = _quality_issues(db, before_report.id)
+        if goal_reached(before_issues):
+            break
+        actions = []
+
+        exact_merged = _merge_exact_duplicates(db, version_id)
+        if exact_merged:
+            actions.append({"action": "merge_exact_duplicates", "merged": exact_merged})
+
+        if any(issue.issue_type == "duplicate_knowledge_point" for issue in before_issues):
+            review = await _llm_review_duplicate_candidates(
+                db,
+                course,
+                version_id,
+                model_config_id,
+                requested_by,
+            )
+            model_name = review.get("model_name") or model_name
+            if review["reviewed"]:
+                actions.append({"action": "deepseek_review_duplicates", **review})
+
+        dropped = _drop_unsubstantiated_orphans(db, version_id)
+        if dropped:
+            actions.append({"action": "drop_unsubstantiated_orphans", "dropped": dropped})
+
+        cycles_broken = _break_prerequisite_cycles(db, version_id)
+        if cycles_broken:
+            actions.append({"action": "break_prerequisite_cycles", "fixed": cycles_broken})
+
+        # Merge first, then connect. This prevents a merge from creating new
+        # isolated survivors that are only repaired on the next manual run.
+        interim_report = validate_graph(db, course_id, version_id)
+        interim_issues = _quality_issues(db, interim_report.id)
+        if any(issue.issue_type == "isolated_knowledge_point" for issue in interim_issues):
+            connection = await _llm_connect_isolated_kps(
+                db,
+                course,
+                version_id,
+                model_config_id,
+                requested_by,
+            )
+            model_name = connection.get("model_name") or model_name
+            if connection["fixed"]:
+                actions.append({"action": "deepseek_connect_isolated", **connection})
+
+        evidence_filled = _backfill_relation_evidence(db, version_id)
+        if evidence_filled:
+            actions.append({"action": "backfill_relation_evidence", "filled": evidence_filled})
+
+        after_report = validate_graph(db, course_id, version_id)
+        after_issues = _quality_issues(db, after_report.id)
+        history.append({
+            "round": round_index,
+            "score_before": before_report.score or 0,
+            "issues_before": len(before_issues),
+            "score_after": after_report.score or 0,
+            "issues_after": len(after_issues),
+            "actions": actions,
+        })
+        if goal_reached(after_issues):
+            break
+        if not actions or (
+            previous_issue_count is not None
+            and len(after_issues) >= previous_issue_count
+        ):
+            break
+        previous_issue_count = len(after_issues)
+
+    final_report = validate_graph(db, course_id, version_id)
+    final_issues = _quality_issues(db, final_report.id)
+    final_classified = classify_issues_for_repair(final_issues)
+    version.quality_score = final_report.score or 0
+    version.summary_json = final_report.summary_json
+    if version.status in {"draft", "superseded"}:
+        version.status = "waiting_review"
+        if requested_by is not None:
+            audit(
+                db,
+                requested_by,
+                "submit_repaired_graph_for_review",
+                course_id,
+                "graph_version",
+                version.id,
+                after={
+                    "quality_score": version.quality_score,
+                    "issue_count": len(final_issues),
+                },
+            )
+    db.commit()
+    return {
+        "rounds": history,
+        "model_name": model_name,
+        "target_issue_count": target_issue_count,
+        "target_reached": goal_reached(final_issues),
+        "final_score": final_report.score or 0,
+        "final_issue_count": len(final_issues),
+        "needs_human_count": len(final_classified["needs_human"]),
+        "needs_human_sample": final_classified["needs_human"][:20],
+    }

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0" />
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">四、平台基础智能体</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="36" font-weight="700" fill="#1F2937">课程知识图谱构建智能体</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1" />
+
+  <g transform="translate(60, 190)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" d="M12,0 H548 A12,12 0 0 1 560,12 V168 A12,12 0 0 1 548,180 H12 A12,12 0 0 1 0,168 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="0" y="0" width="6" height="180" fill="#1565C0" />
+    <text x="32" y="44" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#1565C0">建设目标</text>
+    <text x="32" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">自动构建课程知识结构</text>
+    <text x="32" y="108" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">为教育智思体平台沉淀</text>
+    <text x="32" y="136" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">课程知识资产</text>
+    <line x1="32" y1="148" x2="528" y2="148" stroke="#E5E7EB" stroke-width="1" />
+    <text x="32" y="170" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#9CA3AF">— 复用 · 检索 · 持续演化</text>
+  </g>
+
+  <g transform="translate(660, 190)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" d="M12,0 H548 A12,12 0 0 1 560,12 V168 A12,12 0 0 1 548,180 H12 A12,12 0 0 1 0,168 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="0" y="0" width="6" height="180" fill="#F59E0B" />
+    <text x="32" y="44" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#F59E0B">教师输入</text>
+
+    <g transform="translate(32, 70)">
+      <path fill="#FFFFFF" stroke="#F59E0B" stroke-width="2" d="M8,0 H142 A8,8 0 0 1 150,8 V48 A8,8 0 0 1 142,56 H8 A8,8 0 0 1 0,48 V8 A8,8 0 0 1 8,0 Z" />
+      <text x="75" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#F59E0B">PPT</text>
+    </g>
+    <g transform="translate(200, 70)">
+      <path fill="#FFFFFF" stroke="#1565C0" stroke-width="2" d="M8,0 H142 A8,8 0 0 1 150,8 V48 A8,8 0 0 1 142,56 H8 A8,8 0 0 1 0,48 V8 A8,8 0 0 1 8,0 Z" />
+      <text x="75" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#1565C0">PDF</text>
+    </g>
+    <g transform="translate(368, 70)">
+      <path fill="#FFFFFF" stroke="#10B981" stroke-width="2" d="M8,0 H152 A8,8 0 0 1 160,8 V48 A8,8 0 0 1 152,56 H8 A8,8 0 0 1 0,48 V8 A8,8 0 0 1 8,0 Z" />
+      <text x="80" y="34" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#10B981">教材章节</text>
+    </g>
+
+    <text x="32" y="156" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#9CA3AF">支持 PDF · PPT · DOCX · TXT · Markdown · 常见图片（OCR）</text>
+  </g>
+
+  <g transform="translate(60, 400)">
+    <path fill="#F8FAFC" stroke="#E5E7EB" stroke-width="2" d="M12,0 H1148 A12,12 0 0 1 1160,12 V248 A12,12 0 0 1 1148,260 H12 A12,12 0 0 1 0,248 V12 A12,12 0 0 1 12,0 Z" />
+    <text x="32" y="44" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#1F2937">智能体核心流程</text>
+
+    <g transform="translate(32, 80)">
+      <path fill="#FFFFFF" stroke="#1565C0" stroke-width="2" d="M8,0 H232 A8,8 0 0 1 240,8 V132 A8,8 0 0 1 232,140 H8 A8,8 0 0 1 0,132 V8 A8,8 0 0 1 8,0 Z" />
+      <text x="120" y="40" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#1565C0">① 课程解析</text>
+      <text x="120" y="72" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">PDF / PPT / Word 解析</text>
+      <text x="120" y="96" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">保留元素 / 坐标 / 图片</text>
+      <text x="120" y="120" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">OCR · 视觉模型可接入</text>
+    </g>
+
+    <line x1="276" y1="150" x2="320" y2="150" stroke="#1565C0" stroke-width="3" />
+    <polygon points="320,145 332,150 320,155" fill="#1565C0" />
+
+    <g transform="translate(340, 80)">
+      <path fill="#FFFFFF" stroke="#0EA5E9" stroke-width="2" d="M8,0 H232 A8,8 0 0 1 240,8 V132 A8,8 0 0 1 232,140 H8 A8,8 0 0 1 0,132 V8 A8,8 0 0 1 8,0 Z" />
+      <text x="120" y="40" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#0EA5E9">② 知识点抽取</text>
+      <text x="120" y="72" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">LLM 解析 chunk 上下文</text>
+      <text x="120" y="96" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">例如 树 → 二叉树 → AVL</text>
+      <text x="120" y="120" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">绑定证据 · 置信度</text>
+    </g>
+
+    <line x1="584" y1="150" x2="628" y2="150" stroke="#0EA5E9" stroke-width="3" />
+    <polygon points="628,145 640,150 628,155" fill="#0EA5E9" />
+
+    <g transform="translate(648, 80)">
+      <path fill="#FFFFFF" stroke="#F59E0B" stroke-width="2" d="M8,0 H232 A8,8 0 0 1 240,8 V132 A8,8 0 0 1 232,140 H8 A8,8 0 0 1 0,132 V8 A8,8 0 0 1 8,0 Z" />
+      <text x="120" y="40" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#F59E0B">③ 知识关系构建</text>
+      <text x="120" y="72" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">章节 · 知识点</text>
+      <text x="120" y="96" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">层次 + 前驱</text>
+      <text x="120" y="120" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">结构化关联</text>
+    </g>
+
+    <line x1="892" y1="150" x2="936" y2="150" stroke="#F59E0B" stroke-width="3" />
+    <polygon points="936,145 948,150 936,155" fill="#F59E0B" />
+
+    <g transform="translate(956, 80)">
+      <path fill="#FFFFFF" stroke="#10B981" stroke-width="2" d="M8,0 H164 A8,8 0 0 1 172,8 V132 A8,8 0 0 1 164,140 H8 A8,8 0 0 1 0,132 V8 A8,8 0 0 1 8,0 Z" />
+      <text x="86" y="40" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#10B981">④ 编码 + 发布</text>
+      <text x="86" y="72" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">DS-KP-001</text>
+      <text x="86" y="96" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">DS-KP-002 ...</text>
+      <text x="86" y="120" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#4B5563">教师审核发布</text>
+    </g>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P07 / 14</text>
+</svg>

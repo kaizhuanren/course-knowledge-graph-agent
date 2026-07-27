@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="endGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1565C0"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="720" fill="url(#endGradient)"/>
+
+  <rect x="0" y="0" width="1280" height="8" fill="#F59E0B"/>
+
+  <rect x="60" y="60" width="80" height="6" fill="#FFFFFF" rx="3"/>
+
+  <text x="60" y="160" font-family="Microsoft YaHei, Arial, sans-serif" font-size="56" font-weight="700" fill="#FFFFFF">总结与下一步</text>
+
+  <text x="60" y="220" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" fill="#FFFFFF" fill-opacity="0.85">Summary &amp; Next Steps</text>
+
+  <g transform="translate(60, 290)">
+    <rect x="0" y="0" width="560" height="340" fill="#FFFFFF" rx="12"/>
+    <rect x="0" y="0" width="6" height="340" fill="#10B981"/>
+    <text x="32" y="50" font-family="Microsoft YaHei, Arial, sans-serif" font-size="28" font-weight="700" fill="#1F2937">已交付</text>
+
+    <g transform="translate(32, 90)">
+      <circle cx="14" cy="14" r="14" fill="#10B981"/>
+      <path d="M 8,14 L 12,18 L 20,10" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+      <text x="40" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">统一技术栈 7 大模块</text>
+    </g>
+
+    <g transform="translate(32, 130)">
+      <circle cx="14" cy="14" r="14" fill="#10B981"/>
+      <path d="M 8,14 L 12,18 L 20,10" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+      <text x="40" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">基础功能 3 大类 11 项</text>
+    </g>
+
+    <g transform="translate(32, 170)">
+      <circle cx="14" cy="14" r="14" fill="#10B981"/>
+      <path d="M 8,14 L 12,18 L 20,10" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+      <text x="40" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">HTTPS + SSE 接口协议</text>
+    </g>
+
+    <g transform="translate(32, 210)">
+      <circle cx="14" cy="14" r="14" fill="#10B981"/>
+      <path d="M 8,14 L 12,18 L 20,10" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+      <text x="40" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">Docker 一键部署</text>
+    </g>
+
+    <g transform="translate(32, 250)">
+      <circle cx="14" cy="14" r="14" fill="#10B981"/>
+      <path d="M 8,14 L 12,18 L 20,10" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+      <text x="40" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">四大功能 + 真实系统 + 截图</text>
+    </g>
+
+    <g transform="translate(32, 290)">
+      <circle cx="14" cy="14" r="14" fill="#10B981"/>
+      <path d="M 8,14 L 12,18 L 20,10" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+      <text x="40" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#1F2937">输出：列表 / 图数据库 / JSON</text>
+    </g>
+  </g>
+
+  <g transform="translate(660, 290)">
+    <rect x="0" y="0" width="560" height="340" fill="#FFFFFF" rx="12"/>
+    <rect x="0" y="0" width="6" height="340" fill="#F59E0B"/>
+    <text x="32" y="50" font-family="Microsoft YaHei, Arial, sans-serif" font-size="28" font-weight="700" fill="#1F2937">下一步</text>
+
+    <g transform="translate(32, 90)">
+      <rect x="0" y="0" width="40" height="40" rx="8" fill="#F59E0B"/>
+      <text x="20" y="28" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">1</text>
+      <text x="56" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="600" fill="#1F2937">更多课程类型接入</text>
+      <text x="56" y="46" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">理工 / 文科 / 编程语言</text>
+    </g>
+
+    <g transform="translate(32, 150)">
+      <rect x="0" y="0" width="40" height="40" rx="8" fill="#0EA5E9"/>
+      <text x="20" y="28" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">2</text>
+      <text x="56" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="600" fill="#1F2937">教育智思体平台对接</text>
+      <text x="56" y="46" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">统一身份 / 知识资产共享</text>
+    </g>
+
+    <g transform="translate(32, 210)">
+      <rect x="0" y="0" width="40" height="40" rx="8" fill="#1565C0"/>
+      <text x="20" y="28" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">3</text>
+      <text x="56" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="600" fill="#1F2937">持续优化抽取质量</text>
+      <text x="56" y="46" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">Prompt 调优 / 反馈闭环</text>
+    </g>
+
+    <g transform="translate(32, 270)">
+      <rect x="0" y="0" width="40" height="40" rx="8" fill="#10B981"/>
+      <text x="20" y="28" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">4</text>
+      <text x="56" y="22" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="600" fill="#1F2937">更多基础智能体落地</text>
+      <text x="56" y="46" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#4B5563">答疑 / 出题 / 学情分析</text>
+    </g>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#FFFFFF" fill-opacity="0.85">P13 / 13  ·  谢谢聆听</text>
+</svg>

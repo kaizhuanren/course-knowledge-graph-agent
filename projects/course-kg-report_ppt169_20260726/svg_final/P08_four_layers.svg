@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <rect x="60" y="50" width="6" height="48" fill="#1565C0" />
+  <text x="80" y="80" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="600" fill="#4B5563">智能体能力 · 四层架构</text>
+  <text x="80" y="115" font-family="Microsoft YaHei, Arial, sans-serif" font-size="36" font-weight="700" fill="#1F2937">基础平台 / 构建 / 治理 / 应用</text>
+
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#E5E7EB" stroke-width="1" />
+
+  <g transform="translate(60, 190)">
+    <path fill="#F8FAFC" stroke="#1565C0" stroke-width="2" d="M12,0 H1148 A12,12 0 0 1 1160,12 V88 A12,12 0 0 1 1148,100 H12 A12,12 0 0 1 0,88 V12 A12,12 0 0 1 12,0 Z" />
+    <path fill="#1565C0" d="M12,0 H108 A12,12 0 0 1 120,12 V88 A12,12 0 0 1 108,100 H12 A12,12 0 0 1 0,88 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="108" y="0" width="12" height="100" fill="#1565C0" />
+    <text x="60" y="46" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">基础平台</text>
+    <text x="60" y="72" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#FFFFFF" fill-opacity="0.85">L1</text>
+
+    <g transform="translate(150, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H154 A6,6 0 0 1 160,6 V44 A6,6 0 0 1 154,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="80" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">用户注册 / 登录</text>
+      <text x="80" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">JWT 鉴权</text>
+    </g>
+    <g transform="translate(330, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H154 A6,6 0 0 1 160,6 V44 A6,6 0 0 1 154,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="80" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">大模型配置</text>
+      <text x="80" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">OpenAI / Qwen / DeepSeek</text>
+    </g>
+    <g transform="translate(510, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H154 A6,6 0 0 1 160,6 V44 A6,6 0 0 1 154,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="80" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">智能体管理</text>
+      <text x="80" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">可配置 Agent</text>
+    </g>
+    <g transform="translate(690, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H154 A6,6 0 0 1 160,6 V44 A6,6 0 0 1 154,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="80" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">调用日志</text>
+      <text x="80" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">审计 / 统计</text>
+    </g>
+    <g transform="translate(870, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H164 A6,6 0 0 1 170,6 V44 A6,6 0 0 1 164,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="85" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">Dashboard</text>
+      <text x="85" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">真实统计</text>
+    </g>
+  </g>
+
+  <g transform="translate(60, 310)">
+    <path fill="#F8FAFC" stroke="#0EA5E9" stroke-width="2" d="M12,0 H1148 A12,12 0 0 1 1160,12 V88 A12,12 0 0 1 1148,100 H12 A12,12 0 0 1 0,88 V12 A12,12 0 0 1 12,0 Z" />
+    <path fill="#0EA5E9" d="M12,0 H108 A12,12 0 0 1 120,12 V88 A12,12 0 0 1 108,100 H12 A12,12 0 0 1 0,88 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="108" y="0" width="12" height="100" fill="#0EA5E9" />
+    <text x="60" y="46" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">图谱构建</text>
+    <text x="60" y="72" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#FFFFFF" fill-opacity="0.85">L2</text>
+
+    <g transform="translate(150, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H154 A6,6 0 0 1 160,6 V44 A6,6 0 0 1 154,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="80" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">文档解析 + chunk</text>
+      <text x="80" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">PDF / PPT / Word</text>
+    </g>
+    <g transform="translate(330, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H154 A6,6 0 0 1 160,6 V44 A6,6 0 0 1 154,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="80" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">章节识别</text>
+      <text x="80" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">章节树</text>
+    </g>
+    <g transform="translate(510, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H154 A6,6 0 0 1 160,6 V44 A6,6 0 0 1 154,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="80" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">知识点抽取</text>
+      <text x="80" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">+ 证据 + 置信度</text>
+    </g>
+    <g transform="translate(690, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H154 A6,6 0 0 1 160,6 V44 A6,6 0 0 1 154,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="80" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">关系构建</text>
+      <text x="80" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">层次 + 前驱</text>
+    </g>
+    <g transform="translate(870, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H164 A6,6 0 0 1 170,6 V44 A6,6 0 0 1 164,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="85" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">自动编码</text>
+      <text x="85" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">DS-KP-001 ...</text>
+    </g>
+  </g>
+
+  <g transform="translate(60, 430)">
+    <path fill="#F8FAFC" stroke="#F59E0B" stroke-width="2" d="M12,0 H1148 A12,12 0 0 1 1160,12 V88 A12,12 0 0 1 1148,100 H12 A12,12 0 0 1 0,88 V12 A12,12 0 0 1 12,0 Z" />
+    <path fill="#F59E0B" d="M12,0 H108 A12,12 0 0 1 120,12 V88 A12,12 0 0 1 108,100 H12 A12,12 0 0 1 0,88 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="108" y="0" width="12" height="100" fill="#F59E0B" />
+    <text x="60" y="46" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">图谱治理</text>
+    <text x="60" y="72" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#FFFFFF" fill-opacity="0.85">L3</text>
+
+    <g transform="translate(150, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H214 A6,6 0 0 1 220,6 V44 A6,6 0 0 1 214,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="110" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="700" fill="#10B981">LLM 自动审核 ★</text>
+      <text x="110" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">质量判断 + 报告</text>
+    </g>
+    <g transform="translate(390, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H214 A6,6 0 0 1 220,6 V44 A6,6 0 0 1 214,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="110" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="700" fill="#8B5CF6">Teacher Agent ★</text>
+      <text x="110" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">自然语言修改图谱</text>
+    </g>
+    <g transform="translate(630, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H194 A6,6 0 0 1 200,6 V44 A6,6 0 0 1 194,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="100" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">教师人工审核</text>
+      <text x="100" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">确认 / 编辑 / 合并</text>
+    </g>
+    <g transform="translate(850, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H184 A6,6 0 0 1 190,6 V44 A6,6 0 0 1 184,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="95" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">版本管理</text>
+      <text x="95" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">发布 / 回滚</text>
+    </g>
+  </g>
+
+  <g transform="translate(60, 550)">
+    <path fill="#F8FAFC" stroke="#10B981" stroke-width="2" d="M12,0 H1148 A12,12 0 0 1 1160,12 V88 A12,12 0 0 1 1148,100 H12 A12,12 0 0 1 0,88 V12 A12,12 0 0 1 12,0 Z" />
+    <path fill="#10B981" d="M12,0 H108 A12,12 0 0 1 120,12 V88 A12,12 0 0 1 108,100 H12 A12,12 0 0 1 0,88 V12 A12,12 0 0 1 12,0 Z" />
+    <rect x="108" y="0" width="12" height="100" fill="#10B981" />
+    <text x="60" y="46" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">图谱应用</text>
+    <text x="60" y="72" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="13" fill="#FFFFFF" fill-opacity="0.85">L4</text>
+
+    <g transform="translate(150, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H194 A6,6 0 0 1 200,6 V44 A6,6 0 0 1 194,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="100" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">图谱多视图</text>
+      <text x="100" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">Tree · Network · Relations</text>
+    </g>
+    <g transform="translate(370, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H194 A6,6 0 0 1 200,6 V44 A6,6 0 0 1 194,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="100" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">导出</text>
+      <text x="100" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">JSON · CSV · Cypher</text>
+    </g>
+    <g transform="translate(590, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H194 A6,6 0 0 1 200,6 V44 A6,6 0 0 1 194,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="100" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">课程问答 (RAG)</text>
+      <text x="100" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">SSE 流式 + 来源</text>
+    </g>
+    <g transform="translate(810, 24)">
+      <path fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" d="M6,0 H224 A6,6 0 0 1 230,6 V44 A6,6 0 0 1 224,50 H6 A6,6 0 0 1 0,44 V6 A6,6 0 0 1 6,0 Z" />
+      <text x="115" y="22" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937">学习路径 (规划)</text>
+      <text x="115" y="42" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">题目生成 (规划)</text>
+    </g>
+  </g>
+
+  <text x="640" y="680" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#9CA3AF">P08 / 14</text>
+</svg>
